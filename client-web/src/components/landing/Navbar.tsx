@@ -7,7 +7,6 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import {
   ShoppingBag,
-  Search,
   Wallet,
   ArrowUpRight,
   User,
@@ -283,19 +282,8 @@ export function Navbar({
         }`}
       >
         <div className="h-full max-w-[1600px] mx-auto px-5 sm:px-8 md:px-12 flex items-center justify-between">
-          {/* Left: Search + Desktop Wallet Pill */}
-          <div className="flex items-center gap-4 md:gap-6">
-            <Link
-              href="/shop"
-              aria-label="Search catalogue"
-              className="group flex items-center gap-2.5 text-zinc-400 hover:text-white transition-colors py-2 focus-visible:outline-1 focus-visible:outline-white/70 focus-visible:outline-offset-4"
-            >
-              <Search className="w-4 h-4 transition-transform duration-300 group-hover:scale-110" />
-              <span className="hidden md:inline text-[11px] tracking-[0.22em] uppercase">
-                Search
-              </span>
-            </Link>
-          </div>
+          {/* Left spacer */}
+          <div className="flex items-center gap-4 md:gap-6" />
 
           {/* Center: Brand Emblem */}
           <Link
@@ -465,137 +453,139 @@ export function Navbar({
       {showNavigateDrawer && (
         <div
           id="fullscreen-nav-drawer"
-        ref={overlayRef}
-        aria-hidden={!menuOpen}
-        style={{ clipPath: "inset(0% 0% 100% 0%)" }}
-        className="fixed inset-0 z-40 bg-[#080808] bg-noise pointer-events-none overflow-y-auto"
-      >
-        <div className="min-h-full max-w-[1600px] mx-auto px-6 sm:px-10 md:px-16 pt-24 pb-10 flex flex-col justify-between gap-10">
-          {/* Main Split Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center my-auto">
-            {/* Left: Editorial Navigation Links */}
-            <nav
-              aria-label="Primary navigation"
-              className="lg:col-span-7 flex flex-col"
-            >
-              {NAV_LINKS.map((item, idx) => {
-                const isActive = hoveredIdx === idx;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMenuOpen(false)}
-                    onMouseEnter={() => setHoveredIdx(idx)}
-                    onFocus={() => setHoveredIdx(idx)}
-                    className="group relative flex items-center justify-between border-b border-white/10 py-4 sm:py-5 transition-colors hover:border-white/30 focus-visible:outline-none focus-visible:border-white"
-                  >
-                    <div className="flex items-baseline gap-4 sm:gap-7 overflow-hidden">
-                      <span
-                        className={`nav-mask-text text-[10px] sm:text-[11px] tracking-[0.25em] tabular-nums transition-colors duration-300 ${
-                          isActive ? "text-[#C81E1E]" : "text-zinc-500"
-                        }`}
-                      >
-                        0{idx + 1}
-                      </span>
-                      <span className="overflow-hidden block">
-                        <span className="nav-mask-text block font-serif text-3xl sm:text-5xl md:text-6xl font-light tracking-tight text-zinc-300 group-hover:text-white group-hover:translate-x-2 transition-all duration-300">
-                          {item.label}
+          ref={overlayRef}
+          aria-hidden={!menuOpen}
+          style={{ clipPath: "inset(0% 0% 100% 0%)" }}
+          className="fixed inset-0 z-40 bg-[#080808] bg-noise pointer-events-none overflow-y-auto"
+        >
+          <div className="min-h-full max-w-[1600px] mx-auto px-6 sm:px-10 md:px-16 pt-24 pb-10 flex flex-col justify-between gap-10">
+            {/* Main Split Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center my-auto">
+              {/* Left: Editorial Navigation Links */}
+              <nav
+                aria-label="Primary navigation"
+                className="lg:col-span-7 flex flex-col"
+              >
+                {NAV_LINKS.map((item, idx) => {
+                  const isActive = hoveredIdx === idx;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMenuOpen(false)}
+                      onMouseEnter={() => setHoveredIdx(idx)}
+                      onFocus={() => setHoveredIdx(idx)}
+                      className="group relative flex items-center justify-between border-b border-white/10 py-4 sm:py-5 transition-colors hover:border-white/30 focus-visible:outline-none focus-visible:border-white"
+                    >
+                      <div className="flex items-baseline gap-4 sm:gap-7 overflow-hidden">
+                        <span
+                          className={`nav-mask-text text-[10px] sm:text-[11px] tracking-[0.25em] tabular-nums transition-colors duration-300 ${
+                            isActive ? "text-[#C81E1E]" : "text-zinc-500"
+                          }`}
+                        >
+                          0{idx + 1}
                         </span>
-                      </span>
-                    </div>
+                        <span className="overflow-hidden block">
+                          <span className="nav-mask-text block font-serif text-3xl sm:text-5xl md:text-6xl font-light tracking-tight text-zinc-300 group-hover:text-white group-hover:translate-x-2 transition-all duration-300">
+                            {item.label}
+                          </span>
+                        </span>
+                      </div>
 
-                    <div className="nav-fade-in flex items-center gap-3">
-                      <span className="hidden sm:inline text-[10px] tracking-[0.22em] uppercase text-zinc-500 group-hover:text-zinc-300 transition-colors">
-                        {item.meta}
-                      </span>
-                      <ArrowUpRight className="w-4 h-4 text-zinc-600 group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-300" />
-                    </div>
-                  </Link>
-                );
-              })}
-            </nav>
+                      <div className="nav-fade-in flex items-center gap-3">
+                        <span className="hidden sm:inline text-[10px] tracking-[0.22em] uppercase text-zinc-500 group-hover:text-zinc-300 transition-colors">
+                          {item.meta}
+                        </span>
+                        <ArrowUpRight className="w-4 h-4 text-zinc-600 group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-300" />
+                      </div>
+                    </Link>
+                  );
+                })}
+              </nav>
 
-            {/* Right: Desktop Contextual Studio Preview */}
-            <div className="hidden lg:flex lg:col-span-5 flex-col gap-5 nav-fade-in">
-              <div className="relative aspect-[4/3] w-full overflow-hidden border border-white/15 bg-[#0D0D0F]">
-                {NAV_LINKS.map((item, idx) => (
-                  <img
-                    key={item.href}
-                    src={item.previewImage}
-                    alt={item.label}
-                    className={`absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-out ${
-                      hoveredIdx === idx
-                        ? "opacity-85 scale-100"
-                        : "opacity-0 scale-105 pointer-events-none"
-                    }`}
-                  />
-                ))}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-transparent to-transparent" />
-                <span className="absolute bottom-4 left-4 text-[10px] tracking-[0.26em] uppercase text-zinc-300 bg-black/70 border border-white/10 px-3 py-1 backdrop-blur-sm">
-                  {activePreview.meta}
-                </span>
+              {/* Right: Desktop Contextual Studio Preview */}
+              <div className="hidden lg:flex lg:col-span-5 flex-col gap-5 nav-fade-in">
+                <div className="relative aspect-[4/3] w-full overflow-hidden border border-white/15 bg-[#0D0D0F]">
+                  {NAV_LINKS.map((item, idx) => (
+                    <img
+                      key={item.href}
+                      src={item.previewImage}
+                      alt={item.label}
+                      className={`absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-out ${
+                        hoveredIdx === idx
+                          ? "opacity-85 scale-100"
+                          : "opacity-0 scale-105 pointer-events-none"
+                      }`}
+                    />
+                  ))}
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-transparent to-transparent" />
+                  <span className="absolute bottom-4 left-4 text-[10px] tracking-[0.26em] uppercase text-zinc-300 bg-black/70 border border-white/10 px-3 py-1 backdrop-blur-sm">
+                    {activePreview.meta}
+                  </span>
+                </div>
+
+                <p className="text-sm text-zinc-400 leading-relaxed min-h-[44px]">
+                  {activePreview.description}
+                </p>
+              </div>
+            </div>
+
+            {/* Bottom Utility Bar (Especially helpful on Mobile) */}
+            <div className="nav-fade-in pt-6 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <Link
+                  href="/checkout"
+                  onClick={() => setMenuOpen(false)}
+                  className="inline-flex items-center gap-2 border border-white/15 bg-[#0D0D0F] px-4 py-2.5 text-[10px] tracking-[0.2em] uppercase text-zinc-200 hover:border-white/50 hover:text-white transition-colors"
+                >
+                  <Wallet className="w-3.5 h-3.5 text-[#C81E1E]" />
+                  <span>{shortWallet ?? "Connect Wallet"}</span>
+                </Link>
+
+                {currentUser ? (
+                  <>
+                    <span className="inline-flex items-center gap-2 border border-white/15 bg-[#0D0D0F] px-4 py-2.5 text-[10px] tracking-[0.2em] uppercase text-[#F5F5F3]">
+                      <User className="w-3.5 h-3.5 text-[#C81E1E]" />
+                      <span>{currentUser.firstName}</span>
+                    </span>
+                    <button
+                      type="button"
+                      disabled={isSigningOut}
+                      onClick={handleSignOut}
+                      className="inline-flex items-center gap-2 border border-[#C81E1E]/40 bg-[#0D0D0F] px-4 py-2.5 text-[10px] tracking-[0.2em] uppercase text-[#C81E1E] hover:bg-[#C81E1E] hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      <span>
+                        {isSigningOut ? "Signing out..." : "Sign Out"}
+                      </span>
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      href="/login"
+                      onClick={() => setMenuOpen(false)}
+                      className="inline-flex items-center border border-white/15 bg-[#0D0D0F] px-4 py-2.5 text-[10px] tracking-[0.2em] uppercase text-zinc-200 hover:border-white/50 hover:text-white transition-colors"
+                    >
+                      Login
+                    </Link>
+
+                    <Link
+                      href="/register"
+                      onClick={() => setMenuOpen(false)}
+                      className="inline-flex items-center border border-[#F5F5F3] bg-[#F5F5F3] px-4 py-2.5 text-[10px] tracking-[0.2em] uppercase font-medium text-[#080808] hover:bg-white transition-colors"
+                    >
+                      Create Account
+                    </Link>
+                  </>
+                )}
               </div>
 
-              <p className="text-sm text-zinc-400 leading-relaxed min-h-[44px]">
-                {activePreview.description}
+              <p className="text-[10px] tracking-[0.24em] uppercase text-zinc-500">
+                Precision Automotive Hardware · Verified Crypto Checkout
               </p>
             </div>
           </div>
-
-          {/* Bottom Utility Bar (Especially helpful on Mobile) */}
-          <div className="nav-fade-in pt-6 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <Link
-                href="/checkout"
-                onClick={() => setMenuOpen(false)}
-                className="inline-flex items-center gap-2 border border-white/15 bg-[#0D0D0F] px-4 py-2.5 text-[10px] tracking-[0.2em] uppercase text-zinc-200 hover:border-white/50 hover:text-white transition-colors"
-              >
-                <Wallet className="w-3.5 h-3.5 text-[#C81E1E]" />
-                <span>{shortWallet ?? "Connect Wallet"}</span>
-              </Link>
-
-              {currentUser ? (
-                <>
-                  <span className="inline-flex items-center gap-2 border border-white/15 bg-[#0D0D0F] px-4 py-2.5 text-[10px] tracking-[0.2em] uppercase text-[#F5F5F3]">
-                    <User className="w-3.5 h-3.5 text-[#C81E1E]" />
-                    <span>{currentUser.firstName}</span>
-                  </span>
-                  <button
-                    type="button"
-                    disabled={isSigningOut}
-                    onClick={handleSignOut}
-                    className="inline-flex items-center gap-2 border border-[#C81E1E]/40 bg-[#0D0D0F] px-4 py-2.5 text-[10px] tracking-[0.2em] uppercase text-[#C81E1E] hover:bg-[#C81E1E] hover:text-white transition-colors cursor-pointer disabled:opacity-50"
-                  >
-                    <LogOut className="w-3.5 h-3.5" />
-                    <span>{isSigningOut ? "Signing out..." : "Sign Out"}</span>
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link
-                    href="/login"
-                    onClick={() => setMenuOpen(false)}
-                    className="inline-flex items-center border border-white/15 bg-[#0D0D0F] px-4 py-2.5 text-[10px] tracking-[0.2em] uppercase text-zinc-200 hover:border-white/50 hover:text-white transition-colors"
-                  >
-                    Login
-                  </Link>
-
-                  <Link
-                    href="/register"
-                    onClick={() => setMenuOpen(false)}
-                    className="inline-flex items-center border border-[#F5F5F3] bg-[#F5F5F3] px-4 py-2.5 text-[10px] tracking-[0.2em] uppercase font-medium text-[#080808] hover:bg-white transition-colors"
-                  >
-                    Create Account
-                  </Link>
-                </>
-              )}
-            </div>
-
-            <p className="text-[10px] tracking-[0.24em] uppercase text-zinc-500">
-              Precision Automotive Hardware · Verified Crypto Checkout
-            </p>
-          </div>
-        </div>
         </div>
       )}
     </div>
