@@ -1,173 +1,139 @@
-import type { LandingPageData } from "@/types/store-front.types";
+import { API_BASE_URL } from "@/lib/api/axios-instance";
+import type {
+  BrandsResponse,
+  CatalogBrand,
+  CatalogCategory,
+  CatalogProduct,
+  CategoriesResponse,
+  PaginatedProductsResponse,
+} from "@/types/catalog.types";
+import type {
+  BrandSummary,
+  CategorySummary,
+  LandingPageData,
+  ProductSummary,
+} from "@/types/store-front.types";
 
-const FALLBACK_SEED_DATA: LandingPageData = {
-  brands: [
-    {
-      id: "b1",
-      name: "BREMBO",
-      slug: "brembo",
-      tagline: "Carbon-Ceramic Braking",
-    },
-    {
-      id: "b2",
-      name: "AKRAPOVIČ",
-      slug: "akrapovic",
-      tagline: "Titanium Exhaust Systems",
-    },
-    {
-      id: "b3",
-      name: "BBS MOTORSPORT",
-      slug: "bbs",
-      tagline: "Forged Monoblock Wheels",
-    },
-    { id: "b4", name: "ÖHLINS", slug: "ohlins", tagline: "Track Suspension" },
-    {
-      id: "b5",
-      name: "VORSTEINER",
-      slug: "vorsteiner",
-      tagline: "Autoclave Carbon Aero",
-    },
-  ],
-  categories: [
-    {
-      id: "c1",
-      name: "Bodystyling",
-      slug: "bodystyling",
-      description:
-        "Pre-preg autoclave carbon splitters, diffusers, and aero profiles sculpted for downforce and factory-grade panel alignment.",
-      image:
-        "https://images.unsplash.com/photo-1617814076367-b759c7d7e738?auto=format&fit=crop&w=1400&q=85",
-      productCount: 18,
-    },
-    {
-      id: "c2",
-      name: "Interior",
-      slug: "interior",
-      description:
-        "Alcantara steering architectures, dry-carbon trim inlays, and billet shift paddles crafted for tactile driver connection.",
-      image:
-        "https://images.unsplash.com/photo-1611821064430-0d40291d0f0b?auto=format&fit=crop&w=1400&q=85",
-      productCount: 14,
-    },
-    {
-      id: "c3",
-      name: "Lighting",
-      slug: "lighting",
-      description:
-        "Laser-etched matrix headlamp assemblies and OLED tail light signatures engineered for unmistakable night presence.",
-      image:
-        "https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=1400&q=85",
-      productCount: 9,
-    },
-    {
-      id: "c4",
-      name: "Exhaust",
-      slug: "exhaust",
-      description:
-        "Grade-5 titanium valved cat-back systems tuned for unmistakable acoustic resonance and significant rear-axle weight reduction.",
-      image:
-        "https://images.unsplash.com/photo-1544636331-e26879cd4d9b?auto=format&fit=crop&w=1400&q=85",
-      productCount: 12,
-    },
-    {
-      id: "c5",
-      name: "Alloy Wheels",
-      slug: "wheels",
-      description:
-        "T6-6061 aerospace forged monoblock and center-lock wheels machined to exact brake-clearance and stance specifications.",
-      image:
-        "https://images.unsplash.com/photo-1611821064430-0d40291d0f0b?auto=format&fit=crop&w=1400&q=85",
-      productCount: 24,
-    },
-  ],
-  featuredProducts: [
-    {
-      id: "p1",
-      name: 'FI-R Evo Center-Lock 21" Forged Set',
-      slug: "bbs-fi-r-evo-21",
-      sku: "BBS-FIR-21-SBK",
-      brandName: "BBS Motorsport",
-      categoryName: "Alloy Wheels",
-      price: 8950,
-      stock: 4,
-      image:
-        "https://images.unsplash.com/photo-1611821064430-0d40291d0f0b?auto=format&fit=crop&w=900&q=85",
-      fitment: "Porsche 911 (992 GT3 / Turbo S)",
-    },
-    {
-      id: "p2",
-      name: "Slip-On Line Titanium Valved Exhaust",
-      slug: "akrapovic-titanium-slip-on",
-      sku: "AKR-TI-992-V",
-      brandName: "Akrapovič",
-      categoryName: "Exhaust",
-      price: 6420,
-      stock: 6,
-      image:
-        "https://images.unsplash.com/photo-1544636331-e26879cd4d9b?auto=format&fit=crop&w=900&q=85",
-      fitment: "BMW M3/M4 (G80/G82) & 992",
-    },
-    {
-      id: "p3",
-      name: "GT-R 6-Piston Monoblock Carbon Brake Kit",
-      slug: "brembo-gtr-6-piston",
-      sku: "BRM-GTR-380-R",
-      brandName: "Brembo",
-      categoryName: "Performance",
-      price: 5280,
-      stock: 2,
-      image:
-        "https://images.unsplash.com/photo-1603584173870-7f23fdae1b7a?auto=format&fit=crop&w=900&q=85",
-      fitment: "Universal Track Chassis / AMG GT",
-    },
-    {
-      id: "p4",
-      name: "VRS Aero Dry-Carbon Rear Diffuser",
-      slug: "vorsteiner-vrs-diffuser",
-      sku: "VOR-VRS-CF04",
-      brandName: "Vorsteiner",
-      categoryName: "Bodystyling",
-      price: 3190,
-      stock: 9,
-      image:
-        "https://images.unsplash.com/photo-1617814076367-b759c7d7e738?auto=format&fit=crop&w=900&q=85",
-      fitment: "Mercedes-AMG G63 / BMW M4",
-    },
-  ],
-};
+const LANDING_REVALIDATE_SECONDS = 60;
+
+function mapBrand(brand: CatalogBrand): BrandSummary | null {
+  if (!brand?._id || !brand?.name || !brand?.slug) return null;
+  return {
+    id: brand._id,
+    name: brand.name,
+    slug: brand.slug,
+    tagline: brand.description?.trim() ?? "",
+  };
+}
+
+function mapCategory(category: CatalogCategory): CategorySummary | null {
+  const image = category?.image?.trim();
+  if (!category?._id || !category?.name || !category?.slug || !image) {
+    return null;
+  }
+  return {
+    id: category._id,
+    name: category.name,
+    slug: category.slug,
+    description: category.description?.trim() ?? "",
+    image,
+    productCount: 0,
+  };
+}
+
+function formatCompatibility(product: CatalogProduct): string {
+  const first = product.compatibility?.[0];
+  if (!first?.make || !first?.model) return "";
+  if (first.yearFrom && first.yearTo) {
+    return `${first.make} ${first.model} (${first.yearFrom}–${first.yearTo})`;
+  }
+  return `${first.make} ${first.model}`;
+}
+
+function mapProduct(product: CatalogProduct): ProductSummary | null {
+  if (!product?._id || !product?.name || !product?.slug || !product?.sku) {
+    return null;
+  }
+
+  const primaryImage = product.images?.find((img) => img.isPrimary);
+  const imageUrl =
+    primaryImage?.url?.trim() || product.images?.[0]?.url?.trim() || "";
+
+  const brandName =
+    typeof product.brand === "object" && product.brand !== null
+      ? product.brand.name
+      : "";
+  const categoryName =
+    typeof product.category === "object" && product.category !== null
+      ? product.category.name
+      : "";
+
+  const availableStock =
+    typeof product.availableStock === "number"
+      ? product.availableStock
+      : Math.max(0, (product.stock ?? 0) - (product.reservedStock ?? 0));
+
+  const priceInDollars =
+    typeof product.price === "number" ? Math.round(product.price / 100) : 0;
+
+  return {
+    id: product._id,
+    name: product.name,
+    slug: product.slug,
+    sku: product.sku,
+    brandName,
+    categoryName,
+    price: priceInDollars,
+    stock: availableStock,
+    image: imageUrl,
+    fitment: formatCompatibility(product),
+  };
+}
+
+async function fetchJson<T>(url: string): Promise<T | null> {
+  try {
+    const res = await fetch(url, {
+      next: { revalidate: LANDING_REVALIDATE_SECONDS },
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}
 
 export async function getLandingPageData(): Promise<LandingPageData> {
-  const apiBase = process.env.NEXT_PUBLIC_API_URL;
-  if (!apiBase) return FALLBACK_SEED_DATA;
+  const [brandsPayload, categoriesPayload, productsPayload] = await Promise.all([
+    fetchJson<BrandsResponse>(`${API_BASE_URL}/brands?status=active&limit=8`),
+    fetchJson<CategoriesResponse>(
+      `${API_BASE_URL}/categories?status=active&limit=6`,
+    ),
+    fetchJson<PaginatedProductsResponse>(
+      `${API_BASE_URL}/products?isFeatured=true&limit=4`,
+    ),
+  ]);
 
-  try {
-    const [brandsRes, categoriesRes, productsRes] = await Promise.all([
-      fetch(`${apiBase}/brands?featured=true`, { next: { revalidate: 60 } }),
-      fetch(`${apiBase}/categories?featured=true`, {
-        next: { revalidate: 60 },
-      }),
-      fetch(`${apiBase}/products?featured=true&limit=4`, {
-        next: { revalidate: 60 },
-      }),
-    ]);
+  const brands = Array.isArray(brandsPayload?.data)
+    ? brandsPayload.data
+        .map(mapBrand)
+        .filter((item): item is BrandSummary => item !== null)
+    : [];
 
-    if (!brandsRes.ok || !categoriesRes.ok || !productsRes.ok) {
-      return FALLBACK_SEED_DATA;
-    }
+  const categories = Array.isArray(categoriesPayload?.data)
+    ? categoriesPayload.data
+        .map(mapCategory)
+        .filter((item): item is CategorySummary => item !== null)
+    : [];
 
-    const [brands, categories, featuredProducts] = await Promise.all([
-      brandsRes.json(),
-      categoriesRes.json(),
-      productsRes.json(),
-    ]);
+  const featuredProducts = Array.isArray(productsPayload?.data)
+    ? productsPayload.data
+        .map(mapProduct)
+        .filter((item): item is ProductSummary => item !== null)
+    : [];
 
-    return {
-      brands: brands.data ?? FALLBACK_SEED_DATA.brands,
-      categories: categories.data ?? FALLBACK_SEED_DATA.categories,
-      featuredProducts:
-        featuredProducts.data ?? FALLBACK_SEED_DATA.featuredProducts,
-    };
-  } catch {
-    return FALLBACK_SEED_DATA;
-  }
+  return {
+    brands,
+    categories,
+    featuredProducts,
+  };
 }
