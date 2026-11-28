@@ -11,6 +11,10 @@ import { randomBytes, randomUUID } from 'crypto';
 import { ClientSession, Connection, Types } from 'mongoose';
 import { CartService } from '../cart/cart.service';
 import {
+  APP_LOGGER,
+  type IAppLogger,
+} from '../logger/interfaces/logger.interface';
+import {
   FormattedProduct,
   ProductsService,
 } from '../products/products.service';
@@ -66,6 +70,9 @@ export class OrdersService {
     @Optional()
     @InjectConnection()
     private readonly connection?: Connection,
+    @Optional()
+    @Inject(APP_LOGGER)
+    private readonly logger?: IAppLogger,
   ) {}
 
   async checkout(userId: string, dto: CheckoutDto): Promise<FormattedOrder> {
@@ -242,6 +249,16 @@ export class OrdersService {
               session,
             );
             if (!reserved) {
+              this.logger?.logEvent(
+                'warn',
+                'order.stock_reservation_failed',
+                {
+                  userId,
+                  productId: item.productId,
+                  quantity: item.quantity,
+                },
+                'OrdersService',
+              );
               throw new ConflictException(
                 `Insufficient stock for '${item.name}'`,
               );

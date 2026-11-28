@@ -56,4 +56,9 @@ export const configValidationSchema = Joi.object({
     .min(1000)
     .default(60000),
   THROTTLE_PAYMENT_INITIATE_LIMIT: Joi.number().integer().min(1).default(10),
+  LOG_LEVEL: Joi.string()
+    .valid('fatal', 'error', 'warn', 'log', 'debug', 'verbose')
+    .optional(),
+  LOG_FORMAT: Joi.string().valid('pretty', 'json').optional(),
+  LOG_HTTP_ENABLED: Joi.boolean().default(true),
 });

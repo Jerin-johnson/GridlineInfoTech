@@ -2,12 +2,17 @@ import {
   ConflictException,
   Inject,
   Injectable,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
+import {
+  APP_LOGGER,
+  type IAppLogger,
+} from '../logger/interfaces/logger.interface';
 import { UserDocument } from '../users/schemas/user.schema';
 import { UsersService } from '../users/users.service';
 import { REFRESH_TOKEN_REPOSITORY } from './constants/auth.constants';
@@ -30,6 +35,9 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
     private readonly googleAuthService: GoogleAuthService,
+    @Optional()
+    @Inject(APP_LOGGER)
+    private readonly logger?: IAppLogger,
   ) {}
 
   async register(dto: RegisterDto): Promise<AuthResult> {
@@ -59,14 +67,32 @@ export class AuthService {
     const user = await this.usersService.findByEmailWithPassword(dto.email);
 
     if (!user) {
+      this.logger?.logEvent(
+        'warn',
+        'auth.login_failed',
+        { reason: 'user_not_found' },
+        'AuthService',
+      );
       throw new UnauthorizedException('Invalid email or password');
     }
 
     if (!user.isActive) {
+      this.logger?.logEvent(
+        'warn',
+        'auth.login_failed',
+        { reason: 'account_deactivated', userId: this.getUserId(user) },
+        'AuthService',
+      );
       throw new UnauthorizedException('Account is deactivated');
     }
 
     if (user.authProvider === 'google' && !user.passwordHash) {
+      this.logger?.logEvent(
+        'warn',
+        'auth.login_failed',
+        { reason: 'oauth_provider_mismatch', userId: this.getUserId(user) },
+        'AuthService',
+      );
       throw new UnauthorizedException(
         'This account was created with Google Sign-In. Please sign in with Google.',
       );
@@ -81,6 +107,12 @@ export class AuthService {
       user.passwordHash,
     );
     if (!isPasswordValid) {
+      this.logger?.logEvent(
+        'warn',
+        'auth.login_failed',
+        { reason: 'invalid_password', userId: this.getUserId(user) },
+        'AuthService',
+      );
       throw new UnauthorizedException('Invalid email or password');
     }
 

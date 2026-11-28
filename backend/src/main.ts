@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
+import { AppLoggerService } from './modules/logger/app-logger.service';
 
 function parseTrustProxy(raw: string | undefined): boolean | number | string {
   const normalized = (raw ?? 'false').trim().toLowerCase();
@@ -20,7 +21,11 @@ function parseTrustProxy(raw: string | undefined): boolean | number | string {
 }
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  const appLogger = app.get(AppLoggerService);
+  app.useLogger(appLogger);
+  app.enableShutdownHooks();
+
   const configService = app.get(ConfigService);
 
   const expressApp = app.getHttpAdapter().getInstance() as {
@@ -53,5 +58,16 @@ async function bootstrap() {
 
   const port = process.env.PORT ?? 3000;
   await app.listen(port);
+  appLogger.logEvent(
+    'log',
+    'application.started',
+    {
+      port: Number(port),
+      env: configService.get<string>('NODE_ENV') ?? 'development',
+      logLevel: configService.get<string>('LOG_LEVEL') ?? 'default',
+      logFormat: configService.get<string>('LOG_FORMAT') ?? 'auto',
+    },
+    'Bootstrap',
+  );
 }
 void bootstrap();
