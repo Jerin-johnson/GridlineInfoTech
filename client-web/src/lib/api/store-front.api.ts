@@ -16,13 +16,32 @@ import type {
 
 const LANDING_REVALIDATE_SECONDS = 60;
 
+function toConciseTagline(description?: string): string {
+  const cleaned = description?.trim();
+  if (!cleaned) return "";
+
+  const firstClause = cleaned.split(/[,.;—–-]/)[0]?.trim() ?? cleaned;
+  const words = firstClause.split(/\s+/);
+  const picked: string[] = [];
+
+  for (const word of words) {
+    const candidate = [...picked, word].join(" ");
+    if (picked.length >= 2 && (picked.length >= 3 || candidate.length > 26)) {
+      break;
+    }
+    picked.push(word);
+  }
+
+  return picked.join(" ");
+}
+
 function mapBrand(brand: CatalogBrand): BrandSummary | null {
   if (!brand?._id || !brand?.name || !brand?.slug) return null;
   return {
     id: brand._id,
     name: brand.name,
     slug: brand.slug,
-    tagline: brand.description?.trim() ?? "",
+    tagline: toConciseTagline(brand.description),
   };
 }
 
@@ -104,9 +123,9 @@ async function fetchJson<T>(url: string): Promise<T | null> {
 
 export async function getLandingPageData(): Promise<LandingPageData> {
   const [brandsPayload, categoriesPayload, productsPayload] = await Promise.all([
-    fetchJson<BrandsResponse>(`${API_BASE_URL}/brands?status=active&limit=8`),
+    fetchJson<BrandsResponse>(`${API_BASE_URL}/brands?status=active&limit=5`),
     fetchJson<CategoriesResponse>(
-      `${API_BASE_URL}/categories?status=active&limit=6`,
+      `${API_BASE_URL}/categories?status=active&limit=5`,
     ),
     fetchJson<PaginatedProductsResponse>(
       `${API_BASE_URL}/products?isFeatured=true&limit=4`,
