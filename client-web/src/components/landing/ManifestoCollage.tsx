@@ -6,26 +6,26 @@ import { ArrowUpRight } from "lucide-react";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { HOMEPAGE_EDITORIAL } from "@/config/home-page";
 
-interface OrbitPosition {
-  left: string;
-  top: string;
+interface OrbitParams {
+  cx: number;
+  cy: number;
+  rx: number;
+  ry: number;
 }
 
-const ORBIT_CX = 0.5;
-const ORBIT_CY = 0.52;
-const ORBIT_RX = 0.34;
-const ORBIT_RY = 0.29;
+function getOrbitParams(width: number): OrbitParams {
+  if (width < 768) {
+    return { cx: 0.5, cy: 0.54, rx: 0.37, ry: 0.29 };
+  }
+  return { cx: 0.5, cy: 0.52, rx: 0.34, ry: 0.29 };
+}
 
-function getOrbitPosition(index: number, total: number): OrbitPosition {
+function getRestOrbitStyle(index: number, total: number) {
   const angleDeg = -90 + (360 / total) * index;
   const rad = (angleDeg * Math.PI) / 180;
-  const x = (ORBIT_CX + ORBIT_RX * Math.cos(rad)) * 100;
-  const y = (ORBIT_CY + ORBIT_RY * Math.sin(rad)) * 100;
-
-  return {
-    left: `${x.toFixed(2)}%`,
-    top: `${y.toFixed(2)}%`,
-  };
+  const x = (0.5 + 0.34 * Math.cos(rad)) * 100;
+  const y = (0.52 + 0.29 * Math.sin(rad)) * 100;
+  return { left: `${x.toFixed(2)}%`, top: `${y.toFixed(2)}%` };
 }
 
 export function ManifestoCollage() {
@@ -41,9 +41,8 @@ export function ManifestoCollage() {
     () => {
       const mm = gsap.matchMedia();
 
-      // Desktop: Text reveals first, pinned scroll sweeps 12 larger overlapping cars
-      // in pure GPU translate3d circular motion with zero layout thrashing.
-      mm.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
+      // Unified responsive circular orbit for both mobile & desktop
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
         const stageEl = stageRef.current;
         const tiles = tileWrapRefs.current.filter(
           (el): el is HTMLDivElement => el !== null,
@@ -51,11 +50,13 @@ export function ManifestoCollage() {
         const total = tiles.length;
         if (!stageEl || total === 0) return;
 
+        const isMobile = () => window.innerWidth < 768;
+
         // 1. Headline reveals FIRST on a clean dark stage
         const headlineTl = gsap.timeline({
           scrollTrigger: {
             trigger: sectionRef.current,
-            start: "top 72%",
+            start: "top 76%",
             once: true,
           },
         });
@@ -63,40 +64,43 @@ export function ManifestoCollage() {
         headlineTl
           .fromTo(
             ".manifesto-overline",
-            { y: 14, opacity: 0 },
-            { y: 0, opacity: 1, duration: 0.5, ease: "power2.out" },
+            { y: 12, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.45, ease: "power2.out", force3D: true },
             0,
           )
           .fromTo(
             ".manifesto-line",
-            { yPercent: 108, opacity: 0 },
+            { yPercent: 105, opacity: 0 },
             {
               yPercent: 0,
               opacity: 1,
               stagger: 0.12,
-              duration: 0.85,
+              duration: 0.8,
               ease: "power3.out",
+              force3D: true,
             },
             0.08,
           )
           .fromTo(
             ".manifesto-rule",
             { scaleX: 0 },
-            { scaleX: 1, duration: 0.7, ease: "power3.inOut" },
-            0.3,
+            { scaleX: 1, duration: 0.65, ease: "power3.inOut" },
+            0.28,
           );
 
         // Cache stage & card pixel dimensions so scroll frames do zero DOM reads
         let stageW = stageEl.clientWidth;
         let stageH = stageEl.clientHeight;
-        let halfCardW = (tiles[0]?.offsetWidth ?? 160) * 0.5;
-        let halfCardH = (tiles[0]?.offsetHeight ?? 120) * 0.5;
+        let halfCardW = (tiles[0]?.offsetWidth ?? 120) * 0.5;
+        let halfCardH = (tiles[0]?.offsetHeight ?? 90) * 0.5;
+        let orbit = getOrbitParams(window.innerWidth);
 
         const measureStage = () => {
           stageW = stageEl.clientWidth;
           stageH = stageEl.clientHeight;
-          halfCardW = (tiles[0]?.offsetWidth ?? 160) * 0.5;
-          halfCardH = (tiles[0]?.offsetHeight ?? 120) * 0.5;
+          halfCardW = (tiles[0]?.offsetWidth ?? 120) * 0.5;
+          halfCardH = (tiles[0]?.offsetHeight ?? 90) * 0.5;
+          orbit = getOrbitParams(window.innerWidth);
         };
 
         const tileProgress = new Array<number>(total).fill(0);
@@ -105,16 +109,15 @@ export function ManifestoCollage() {
         let speedFactor = 1;
         let isSectionVisible = false;
 
-        // Precompute constants per tile
         const targetAngles = tiles.map((_, i) => -90 + (360 / total) * i);
         const startAngles = targetAngles.map((a) => a - 70);
 
         const renderOrbit = () => {
           const totalSpin = scrollSpinDeg + idleSpinDeg;
-          const cx = stageW * ORBIT_CX - halfCardW;
-          const cy = stageH * ORBIT_CY - halfCardH;
-          const rx = stageW * ORBIT_RX;
-          const ry = stageH * ORBIT_RY;
+          const cx = stageW * orbit.cx - halfCardW;
+          const cy = stageH * orbit.cy - halfCardH;
+          const rx = stageW * orbit.rx;
+          const ry = stageH * orbit.ry;
 
           for (let idx = 0; idx < total; idx++) {
             const el = tiles[idx];
@@ -143,14 +146,14 @@ export function ManifestoCollage() {
         renderOrbit();
         gsap.set(".orbit-guide-ring", { opacity: 0, scale: 0.76 });
 
-        // 2. Snappy Pinned ScrollTrigger timeline
+        // 2. Pinned ScrollTrigger circular sweep on both mobile & desktop
         const scrollState = { progress: 0 };
 
         const orbitTl = gsap.timeline({
           scrollTrigger: {
             trigger: sectionRef.current,
             start: "top top",
-            end: "+=120%",
+            end: () => (isMobile() ? "+=100%" : "+=120%"),
             pin: true,
             scrub: 0.5,
             anticipatePin: 1,
@@ -239,77 +242,13 @@ export function ManifestoCollage() {
           gsap.ticker.remove(onTick);
         };
       });
-
-      // Mobile / Tablet: Text reveals first, then 2-column / 3-column grid animates smoothly
-      mm.add("(max-width: 767px) and (prefers-reduced-motion: no-preference)", () => {
-        const mobileTl = gsap.timeline({
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: "top 80%",
-            once: true,
-          },
-        });
-
-        mobileTl
-          .fromTo(
-            ".manifesto-overline",
-            { y: 12, opacity: 0 },
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.45,
-              ease: "power2.out",
-              force3D: true,
-            },
-            0,
-          )
-          .fromTo(
-            ".manifesto-line",
-            { yPercent: 100, opacity: 0 },
-            {
-              yPercent: 0,
-              opacity: 1,
-              stagger: 0.1,
-              duration: 0.65,
-              ease: "power3.out",
-              force3D: true,
-              clearProps: "transform",
-            },
-            0.06,
-          )
-          .fromTo(
-            ".manifesto-rule",
-            { scaleX: 0 },
-            { scaleX: 1, duration: 0.55, ease: "power2.inOut" },
-            0.22,
-          );
-
-        gsap.fromTo(
-          ".mobile-orbit-tile",
-          { y: 18, scale: 0.94, opacity: 0 },
-          {
-            y: 0,
-            scale: 1,
-            opacity: 1,
-            stagger: 0.045,
-            duration: 0.55,
-            ease: "power2.out",
-            force3D: true,
-            clearProps: "transform",
-            scrollTrigger: {
-              trigger: ".mobile-orbit-grid",
-              start: "top 88%",
-              once: true,
-            },
-          },
-        );
-      });
     },
     { scope: sectionRef },
   );
 
   const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
     if (!sectionRef.current || !spotlightRef.current) return;
+    if (window.innerWidth < 768) return;
     const clientX = e.clientX;
     const clientY = e.clientY;
     if (rafSpotlightRef.current !== null) return;
@@ -334,40 +273,38 @@ export function ManifestoCollage() {
         isHoveringTileRef.current = false;
         setHoveredIdx(null);
       }}
-      className="relative isolate min-h-fit md:h-screen md:min-h-[700px] w-full bg-[#080808] bg-noise flex flex-col items-center justify-center px-4 sm:px-6 py-16 md:py-0 overflow-hidden border-t border-white/10"
+      className="relative isolate h-svh min-h-[620px] md:h-screen md:min-h-[700px] w-full bg-[#080808] bg-noise flex flex-col items-center justify-center px-4 sm:px-6 overflow-hidden border-t border-white/10"
     >
       {/* Subtle radial stage glow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_44%_at_50%_52%,rgba(200,30,30,0.08),transparent_72%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_45%_at_50%_53%,rgba(200,30,30,0.08),transparent_72%)]"
       />
 
-      {/* Interactive mouse-tracking spotlight */}
+      {/* Interactive mouse-tracking spotlight (desktop) */}
       <div
         ref={spotlightRef}
         aria-hidden="true"
         className="pointer-events-none hidden md:block absolute inset-0"
       />
 
-      {/* Desktop 12-Car Overlapping Orbital Stage */}
+      {/* Responsive 12-Car Overlapping Orbital Stage (Mobile + Desktop) */}
       <div
         ref={stageRef}
-        className="hidden md:block absolute inset-0 max-w-7xl mx-auto pointer-events-none"
+        className="absolute inset-0 max-w-7xl mx-auto pointer-events-none"
       >
-        {/* Precision orbital guide rings centered at (50%, 52%) */}
+        {/* Precision orbital guide rings */}
         <div
           aria-hidden="true"
-          style={{ left: "50%", top: "52%" }}
-          className="orbit-guide-ring absolute -translate-x-1/2 -translate-y-1/2 w-[68%] h-[58%] rounded-full border border-white/[0.06]"
+          className="orbit-guide-ring absolute left-1/2 top-[54%] md:top-[52%] -translate-x-1/2 -translate-y-1/2 w-[74%] md:w-[68%] h-[58%] rounded-full border border-white/[0.06]"
         />
         <div
           aria-hidden="true"
-          style={{ left: "50%", top: "52%" }}
-          className="orbit-guide-ring absolute -translate-x-1/2 -translate-y-1/2 w-[75%] h-[65%] rounded-full border border-dashed border-white/[0.04]"
+          className="orbit-guide-ring absolute left-1/2 top-[54%] md:top-[52%] -translate-x-1/2 -translate-y-1/2 w-[82%] md:w-[75%] h-[65%] rounded-full border border-dashed border-white/[0.04]"
         />
 
         {manifesto.tiles.map((tile, idx) => {
-          const restPos = getOrbitPosition(idx, totalTiles);
+          const restPos = getRestOrbitStyle(idx, totalTiles);
           const indexLabel = String(idx + 1).padStart(2, "0");
           const isHovered = hoveredIdx === idx;
           const isDimmed = hoveredIdx !== null && !isHovered;
@@ -391,7 +328,7 @@ export function ManifestoCollage() {
                 isHoveringTileRef.current = false;
                 setHoveredIdx(null);
               }}
-              className={`pointer-events-auto absolute w-36 lg:w-44 xl:w-52 aspect-[4/3] ${
+              className={`pointer-events-auto absolute w-[4.75rem] sm:w-28 md:w-36 lg:w-44 xl:w-52 aspect-[4/3] ${
                 isHovered ? "z-40" : idx % 2 === 0 ? "z-[3]" : "z-[2]"
               }`}
             >
@@ -402,7 +339,7 @@ export function ManifestoCollage() {
                     ? "scale-[1.18] border-[#C81E1E] shadow-[0_0_36px_rgba(200,30,30,0.4),0_20px_50px_rgba(0,0,0,0.9)] opacity-100"
                     : isDimmed
                       ? "scale-[0.96] border-white/10 shadow-lg opacity-35"
-                      : "border-white/12 shadow-xl opacity-100"
+                      : "border-white/12 shadow-xl opacity-100 active:scale-[1.08] active:border-[#C81E1E]"
                 }`}
               >
                 <img
@@ -413,7 +350,7 @@ export function ManifestoCollage() {
                   className={`w-full h-full object-cover transition-[transform,filter] duration-300 ease-out ${
                     isHovered
                       ? "scale-105 brightness-110 saturate-110 contrast-105"
-                      : "brightness-[0.46] saturate-[0.75]"
+                      : "brightness-[0.52] md:brightness-[0.46] saturate-[0.75]"
                   }`}
                 />
                 <div
@@ -422,19 +359,19 @@ export function ManifestoCollage() {
                     isHovered ? "opacity-30" : "opacity-100"
                   }`}
                 />
-                <div className="absolute inset-x-0 bottom-0 p-2 lg:p-2.5 flex items-center justify-between gap-1.5">
+                <div className="absolute inset-x-0 bottom-0 p-1 sm:p-1.5 lg:p-2.5 flex items-center justify-between gap-1">
                   <span
-                    className={`text-[8px] lg:text-[9px] tracking-[0.18em] uppercase transition-colors truncate ${
+                    className={`text-[6px] sm:text-[7.5px] md:text-[8px] lg:text-[9px] tracking-[0.12em] sm:tracking-[0.18em] uppercase transition-colors truncate ${
                       isHovered ? "text-white font-medium" : "text-zinc-300"
                     }`}
                   >
-                    <span className="text-[#C81E1E] mr-1 tabular-nums">
+                    <span className="text-[#C81E1E] mr-0.5 sm:mr-1 tabular-nums">
                       {indexLabel}
                     </span>
-                    {tile.label}
+                    <span className="hidden sm:inline">{tile.label}</span>
                   </span>
                   <ArrowUpRight
-                    className={`w-3 h-3 text-white shrink-0 transition-[opacity,transform] duration-300 ${
+                    className={`hidden sm:block w-3 h-3 text-white shrink-0 transition-[opacity,transform] duration-300 ${
                       isHovered
                         ? "opacity-100 translate-x-0"
                         : "opacity-0 -translate-x-1"
@@ -447,16 +384,16 @@ export function ManifestoCollage() {
         })}
       </div>
 
-      {/* Centered Editorial Manifesto (Appears First, In Front of Overlapping Halo) */}
-      <div className="manifesto-centerpiece relative z-20 md:translate-y-[2%] text-center max-w-3xl mx-auto px-6 py-8 pointer-events-none">
+      {/* Centered Editorial Manifesto (Appears First, Inside the Circular Halo on All Screens) */}
+      <div className="manifesto-centerpiece relative z-20 translate-y-[4%] md:translate-y-[2%] text-center max-w-[230px] sm:max-w-md md:max-w-3xl mx-auto px-3 sm:px-6 py-4 sm:py-8 pointer-events-none">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(closest-side,rgba(8,8,8,0.88)_45%,transparent_100%)]"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(closest-side,rgba(8,8,8,0.9)_48%,transparent_100%)]"
         />
-        <p className="manifesto-overline text-[10px] tracking-[0.3em] uppercase text-[#C81E1E] mb-4">
+        <p className="manifesto-overline text-[8px] sm:text-[10px] tracking-[0.26em] sm:tracking-[0.3em] uppercase text-[#C81E1E] mb-2 sm:mb-4">
           The Atelier Ethos
         </p>
-        <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl xl:text-[3.25rem] font-light leading-[1.12] tracking-tight text-[#F5F5F3] drop-shadow-[0_10px_28px_rgba(0,0,0,0.98)]">
+        <h2 className="font-serif text-[1.45rem] sm:text-4xl lg:text-5xl xl:text-[3.25rem] font-light leading-[1.14] md:leading-[1.12] tracking-tight text-[#F5F5F3] drop-shadow-[0_10px_28px_rgba(0,0,0,0.98)]">
           <span className="block overflow-hidden py-[0.06em] -my-[0.06em]">
             <span className="manifesto-line block md:whitespace-nowrap">
               {manifesto.line1}
@@ -470,44 +407,8 @@ export function ManifestoCollage() {
         </h2>
         <div
           aria-hidden="true"
-          className="manifesto-rule mx-auto mt-6 h-px w-24 bg-gradient-to-r from-transparent via-[#C81E1E] to-transparent origin-center"
+          className="manifesto-rule mx-auto mt-3 sm:mt-6 h-px w-16 sm:w-24 bg-gradient-to-r from-transparent via-[#C81E1E] to-transparent origin-center"
         />
-      </div>
-
-      {/* Mobile & Tablet Grid Fallback (12 Vehicles in Responsive 2/3-Column Grid) */}
-      <div className="mobile-orbit-grid md:hidden relative z-10 mt-8 w-full max-w-lg grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
-        {manifesto.tiles.map((tile, idx) => {
-          const indexLabel = String(idx + 1).padStart(2, "0");
-
-          return (
-            <Link
-              key={tile.label}
-              href={`/shop?category=${tile.slug}`}
-              className="mobile-orbit-tile group relative aspect-[4/3] overflow-hidden border border-white/12 bg-[#0D0D0F] shadow-lg active:scale-[0.98] active:border-[#C81E1E] transition-transform duration-200"
-            >
-              <img
-                src={tile.image}
-                alt={tile.label}
-                loading="lazy"
-                decoding="async"
-                className="w-full h-full object-cover brightness-[0.75] group-hover:brightness-110 transition-all duration-300"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent"
-              />
-              <div className="absolute inset-x-0 bottom-0 p-2 flex items-center justify-between gap-1.5">
-                <span className="text-[8px] tracking-[0.18em] uppercase text-zinc-200 truncate">
-                  <span className="text-[#C81E1E] mr-1 tabular-nums">
-                    {indexLabel}
-                  </span>
-                  {tile.label}
-                </span>
-                <ArrowUpRight className="w-2.5 h-2.5 text-zinc-400 shrink-0" />
-              </div>
-            </Link>
-          );
-        })}
       </div>
     </section>
   );
