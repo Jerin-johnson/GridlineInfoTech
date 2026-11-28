@@ -14,6 +14,7 @@ import { AuthService } from './auth.service';
 import { AUTH_COOKIE_NAMES } from './constants/auth.constants';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { Public } from './decorators/public.decorator';
+import { RateLimitPolicy } from '../rate-limiting/decorators/rate-limit-policy.decorator';
 import { GoogleLoginDto, LoginDto, RefreshTokenDto, RegisterDto } from './dto';
 import { AuthResult } from './interfaces/auth.interfaces';
 
@@ -25,6 +26,7 @@ export class AuthController {
   ) {}
 
   @Public()
+  @RateLimitPolicy('auth_register')
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
   async register(
@@ -42,6 +44,7 @@ export class AuthController {
   }
 
   @Public()
+  @RateLimitPolicy('auth_login')
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(
@@ -59,6 +62,7 @@ export class AuthController {
   }
 
   @Public()
+  @RateLimitPolicy('auth_login')
   @Post('google')
   @HttpCode(HttpStatus.OK)
   async googleLogin(
@@ -76,6 +80,7 @@ export class AuthController {
   }
 
   @Public()
+  @RateLimitPolicy('auth_refresh')
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   async refresh(

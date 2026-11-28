@@ -33,4 +33,23 @@ export const configValidationSchema = Joi.object({
     .invalid(ZERO_ADDRESS)
     .optional()
     .allow(''),
+  TRUST_PROXY: Joi.string().default('false'),
+  THROTTLE_ENABLED: Joi.boolean().default(true),
+  THROTTLE_STORAGE: Joi.string().valid('memory', 'mongodb').optional(),
+  THROTTLE_GLOBAL_TTL_MS: Joi.number().integer().min(1000).default(60000),
+  THROTTLE_GLOBAL_LIMIT: Joi.number().integer().min(1).default(120),
+  THROTTLE_AUTH_LOGIN_TTL_MS: Joi.number().integer().min(1000).default(60000),
+  THROTTLE_AUTH_LOGIN_LIMIT: Joi.number().integer().min(1).default(5),
+  THROTTLE_AUTH_REGISTER_TTL_MS: Joi.number()
+    .integer()
+    .min(1000)
+    .default(300000),
+  THROTTLE_AUTH_REGISTER_LIMIT: Joi.number().integer().min(1).default(5),
+  THROTTLE_AUTH_REFRESH_TTL_MS: Joi.number().integer().min(1000).default(60000),
+  THROTTLE_AUTH_REFRESH_LIMIT: Joi.number().integer().min(1).default(20),
+  THROTTLE_PAYMENT_INITIATE_TTL_MS: Joi.number()
+    .integer()
+    .min(1000)
+    .default(60000),
+  THROTTLE_PAYMENT_INITIATE_LIMIT: Joi.number().integer().min(1).default(10),
 });

@@ -14,6 +14,8 @@ import { HealthModule } from './modules/health/health.module';
 import { OrdersModule } from './modules/orders/orders.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { ProductsModule } from './modules/products/products.module';
+import { AppThrottlerGuard } from './modules/rate-limiting/guards/app-throttler.guard';
+import { RateLimitingModule } from './modules/rate-limiting/rate-limiting.module';
 import { UsersModule } from './modules/users/users.module';
 
 @Module({
@@ -30,6 +32,7 @@ import { UsersModule } from './modules/users/users.module';
     PaymentsModule,
     AdminDashboardModule,
     HealthModule,
+    RateLimitingModule,
   ],
   controllers: [AppController],
 
@@ -38,6 +41,10 @@ import { UsersModule } from './modules/users/users.module';
     {
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: AppThrottlerGuard,
     },
   ],
 })
