@@ -71,26 +71,6 @@ export const HOMEPAGE_EDITORIAL = {
         slug: "exhaust",
         image: "/images/landing/tile-12-intake.jpg",
       },
-      {
-        label: "Active Rear Wing",
-        slug: "bodystyling",
-        image: "/images/landing/tile-13-wing.jpg",
-      },
-      {
-        label: "Coilover Dynamics",
-        slug: "suspension",
-        image: "/images/landing/tile-14-coilover.jpg",
-      },
-      {
-        label: "Dry-Carbon Hood",
-        slug: "bodystyling",
-        image: "/images/landing/tile-15-hood.jpg",
-      },
-      {
-        label: "Billet Calipers",
-        slug: "brakes",
-        image: "/images/landing/tile-16-calipers.jpg",
-      },
     ],
   },
   approach: {
