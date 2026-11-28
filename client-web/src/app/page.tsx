@@ -15,7 +15,7 @@ async function HomeContent() {
   const { brands, categories, featuredProducts } = await getLandingPageData();
 
   return (
-    <main className="relative bg-[#080808] text-[#F5F5F3]">
+    <main className="relative overflow-x-clip bg-[#080808] text-[#F5F5F3]">
       <Navbar />
       <HeroSection />
       <ManifestoCollage />
