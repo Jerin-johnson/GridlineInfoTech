@@ -1,9 +1,7 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
 import {
   ChevronLeft,
   ChevronRight,
@@ -16,9 +14,11 @@ import {
   AdminPageHeader,
   AdminStatusBadge,
 } from "@/components/admin/AdminPrimitives";
-import { getAdminOrders } from "@/lib/api/admin-orders.api";
+import {
+  ADMIN_ORDERS_LIMIT_OPTIONS,
+  useAdminOrders,
+} from "@/hooks/useAdminOrders";
 import { formatPriceCents } from "@/lib/api/catalog.api";
-import { ApiError } from "@/lib/api/client";
 import {
   formatFulfilmentLabel,
   formatPaymentStatusLabel,
@@ -27,7 +27,6 @@ import {
   getPaymentToneClass,
 } from "@/lib/orders/order-eligibility";
 import type {
-  FormattedOrder,
   OrderFulfilmentStatus,
   OrderPaymentStatus,
 } from "@/types/order.types";
@@ -58,171 +57,28 @@ const PAYMENT_FILTERS: Array<{
   { value: "expired", label: "Expired" },
 ];
 
-const LIMIT_OPTIONS = [10, 20, 50] as const;
+const LIMIT_OPTIONS = ADMIN_ORDERS_LIMIT_OPTIONS;
 
 export function AdminOrdersClient() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-
-  const initialPage = Math.max(1, Number(searchParams.get("page")) || 1);
-  const initialLimit = LIMIT_OPTIONS.includes(
-    Number(searchParams.get("limit")) as 10 | 20 | 50,
-  )
-    ? (Number(searchParams.get("limit")) as 10 | 20 | 50)
-    : 10;
-  const initialSearch = searchParams.get("search") || "";
-  const initialFulfilment = (searchParams.get("fulfilmentStatus") || "") as
-    | ""
-    | OrderFulfilmentStatus;
-  const initialPayment = (searchParams.get("paymentStatus") || "") as
-    | ""
-    | OrderPaymentStatus;
-
-  const [searchInput, setSearchInput] = useState(initialSearch);
-  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
-  const [fulfilmentStatus, setFulfilmentStatus] = useState<
-    "" | OrderFulfilmentStatus
-  >(initialFulfilment);
-  const [paymentStatus, setPaymentStatus] = useState<"" | OrderPaymentStatus>(
-    initialPayment,
-  );
-  const [page, setPage] = useState(initialPage);
-  const [limit, setLimit] = useState<10 | 20 | 50>(initialLimit);
-
-  const [orders, setOrders] = useState<FormattedOrder[]>([]);
-  const [meta, setMeta] = useState<{
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  }>({
-    page: initialPage,
-    limit: initialLimit,
-    total: 0,
-    totalPages: 0,
-  });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const requestSeqRef = useRef(0);
-
-  // Debounce search input
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (searchInput.trim() !== debouncedSearch) {
-        setDebouncedSearch(searchInput.trim());
-        setPage(1);
-      }
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [debouncedSearch, searchInput]);
-
-  // Sync query params to URL cleanly
-  useEffect(() => {
-    const params = new URLSearchParams();
-    if (page > 1) params.set("page", String(page));
-    if (limit !== 10) params.set("limit", String(limit));
-    if (debouncedSearch) params.set("search", debouncedSearch);
-    if (fulfilmentStatus) params.set("fulfilmentStatus", fulfilmentStatus);
-    if (paymentStatus) params.set("paymentStatus", paymentStatus);
-
-    const qs = params.toString();
-    router.replace(qs ? `/admin/orders?${qs}` : "/admin/orders", {
-      scroll: false,
-    });
-  }, [debouncedSearch, fulfilmentStatus, limit, page, paymentStatus, router]);
-
-  // Fetch paginated orders
-  useEffect(() => {
-    const seq = ++requestSeqRef.current;
-
-    getAdminOrders({
-      page,
-      limit,
-      search: debouncedSearch || undefined,
-      fulfilmentStatus: fulfilmentStatus || undefined,
-      paymentStatus: paymentStatus || undefined,
-    })
-      .then((res) => {
-        if (seq !== requestSeqRef.current) return;
-        const nextMeta = res.meta ?? {
-          page,
-          limit,
-          total: 0,
-          totalPages: 0,
-        };
-        // Recover cleanly if current page became out of range
-        if (
-          (res.data ?? []).length === 0 &&
-          page > 1 &&
-          nextMeta.totalPages > 0 &&
-          page > nextMeta.totalPages
-        ) {
-          setPage(nextMeta.totalPages);
-          return;
-        }
-        setOrders(res.data ?? []);
-        setMeta(nextMeta);
-        setError(null);
-      })
-      .catch((err) => {
-        if (seq !== requestSeqRef.current) return;
-        if (err instanceof ApiError && err.status === 401) {
-          router.replace("/login?redirect=%2Fadmin%2Forders");
-          return;
-        }
-        if (err instanceof ApiError && err.status === 403) {
-          router.replace("/admin/unauthorized");
-          return;
-        }
-        setError(
-          err instanceof ApiError
-            ? err.message
-            : "Unable to load orders. Please try again.",
-        );
-      })
-      .finally(() => {
-        if (seq === requestSeqRef.current) {
-          setLoading(false);
-        }
-      });
-  }, [debouncedSearch, fulfilmentStatus, limit, page, paymentStatus, router]);
-
-  const handleRetry = useCallback(() => {
-    const seq = ++requestSeqRef.current;
-    setLoading(true);
-    setError(null);
-    getAdminOrders({
-      page,
-      limit,
-      search: debouncedSearch || undefined,
-      fulfilmentStatus: fulfilmentStatus || undefined,
-      paymentStatus: paymentStatus || undefined,
-    })
-      .then((res) => {
-        if (seq !== requestSeqRef.current) return;
-        setOrders(res.data ?? []);
-        setMeta(res.meta ?? { page, limit, total: 0, totalPages: 0 });
-      })
-      .catch((err) => {
-        if (seq !== requestSeqRef.current) return;
-        setError(
-          err instanceof ApiError ? err.message : "Unable to load orders.",
-        );
-      })
-      .finally(() => {
-        if (seq === requestSeqRef.current) setLoading(false);
-      });
-  }, [debouncedSearch, fulfilmentStatus, limit, page, paymentStatus]);
-
-  const handleClearFilters = () => {
-    setSearchInput("");
-    setDebouncedSearch("");
-    setFulfilmentStatus("");
-    setPaymentStatus("");
-    setPage(1);
-    setLoading(true);
-  };
+  const {
+    searchInput,
+    setSearchInput,
+    debouncedSearch,
+    fulfilmentStatus,
+    setFulfilmentStatus,
+    paymentStatus,
+    setPaymentStatus,
+    setPage,
+    limit,
+    setLimit,
+    orders,
+    meta,
+    loading,
+    setLoading,
+    error,
+    handleRetry,
+    handleClearFilters,
+  } = useAdminOrders();
 
   const hasActiveFilters = Boolean(
     debouncedSearch || fulfilmentStatus || paymentStatus,

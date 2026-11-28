@@ -1,8 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
 import {
   ChevronLeft,
   ChevronRight,
@@ -16,16 +14,8 @@ import {
   AdminPageHeader,
   AdminStatusBadge,
 } from "@/components/admin/AdminPrimitives";
-import {
-  getAdminPaymentById,
-  getAdminPayments,
-  getAdminPaymentsSummary,
-  type AdminPaymentDetail,
-  type AdminPaymentsSummary,
-  type AdminPaymentStatusFilter,
-  type AdminPaymentTransactionItem,
-} from "@/lib/api/admin-payments.api";
-import { ApiError } from "@/lib/api/client";
+import { useAdminPayments } from "@/hooks/useAdminPayments";
+import type { AdminPaymentStatusFilter } from "@/lib/api/admin-payments.api";
 
 function formatCents(cents: number, currency = "USD"): string {
   return new Intl.NumberFormat("en-US", {
@@ -79,207 +69,35 @@ function truncateHash(hash?: string): string {
 }
 
 export function AdminPaymentsClient() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-
-  const initialPage = Math.max(1, Number(searchParams.get("page")) || 1);
-  const [searchInput, setSearchInput] = useState(
-    searchParams.get("search") || "",
-  );
-  const [debouncedSearch, setDebouncedSearch] = useState(
-    searchParams.get("search") || "",
-  );
-  const [statusFilter, setStatusFilter] = useState<AdminPaymentStatusFilter>(
-    (searchParams.get("status") || "all") as AdminPaymentStatusFilter,
-  );
-  const [methodFilter, setMethodFilter] = useState<
-    "all" | "crypto_wallet" | "cod"
-  >(
-    (searchParams.get("paymentMethod") || "all") as
-      | "all"
-      | "crypto_wallet"
-      | "cod",
-  );
-  const [dateFrom, setDateFrom] = useState(searchParams.get("dateFrom") || "");
-  const [dateTo, setDateTo] = useState(searchParams.get("dateTo") || "");
-  const [page, setPage] = useState(initialPage);
-  const limit = 15;
-
-  const [summary, setSummary] = useState<AdminPaymentsSummary>({
-    collectedRevenue: 0,
-    successfulPayments: 0,
-    pendingPayments: 0,
-    failedExpiredPayments: 0,
-    cryptoRevenue: 0,
-    codCollected: 0,
-  });
-  const [transactions, setTransactions] = useState<
-    AdminPaymentTransactionItem[]
-  >([]);
-  const [meta, setMeta] = useState({
-    page: initialPage,
-    limit,
-    total: 0,
-    totalPages: 0,
-  });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  // Payment details modal
-  const [detailOpen, setDetailOpen] = useState(false);
-  const [detailLoading, setDetailLoading] = useState(false);
-  const [detailError, setDetailError] = useState<string | null>(null);
-  const [selectedDetail, setSelectedDetail] =
-    useState<AdminPaymentDetail | null>(null);
-
-  const requestSeqRef = useRef(0);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (searchInput.trim() !== debouncedSearch) {
-        setDebouncedSearch(searchInput.trim());
-        setPage(1);
-      }
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [debouncedSearch, searchInput]);
-
-  useEffect(() => {
-    const params = new URLSearchParams();
-    if (page > 1) params.set("page", String(page));
-    if (debouncedSearch) params.set("search", debouncedSearch);
-    if (statusFilter !== "all") params.set("status", statusFilter);
-    if (methodFilter !== "all") params.set("paymentMethod", methodFilter);
-    if (dateFrom) params.set("dateFrom", dateFrom);
-    if (dateTo) params.set("dateTo", dateTo);
-    const qs = params.toString();
-    router.replace(qs ? `/admin/payments?${qs}` : "/admin/payments", {
-      scroll: false,
-    });
-  }, [dateFrom, dateTo, debouncedSearch, methodFilter, page, router, statusFilter]);
-
-  const fetchPayments = useCallback(async () => {
-    const seq = ++requestSeqRef.current;
-    try {
-      const [summaryRes, listRes] = await Promise.all([
-        getAdminPaymentsSummary(),
-        getAdminPayments({
-          page,
-          limit,
-          search: debouncedSearch || undefined,
-          status: statusFilter,
-          paymentMethod: methodFilter,
-          dateFrom: dateFrom || undefined,
-          dateTo: dateTo || undefined,
-        }),
-      ]);
-      if (seq !== requestSeqRef.current) return;
-      if (
-        listRes.data.length === 0 &&
-        page > 1 &&
-        listRes.meta.totalPages > 0 &&
-        page > listRes.meta.totalPages
-      ) {
-        setPage(listRes.meta.totalPages);
-        return;
-      }
-      setSummary(summaryRes);
-      setTransactions(listRes.data);
-      setMeta(listRes.meta);
-      setError(null);
-    } catch (err) {
-      if (seq !== requestSeqRef.current) return;
-      if (err instanceof ApiError && err.status === 401) {
-        router.replace("/login?redirect=%2Fadmin%2Fpayments");
-        return;
-      }
-      if (err instanceof ApiError && err.status === 403) {
-        router.replace("/admin/unauthorized");
-        return;
-      }
-      setError(
-        err instanceof ApiError ? err.message : "Unable to load payments.",
-      );
-    } finally {
-      if (seq === requestSeqRef.current) setLoading(false);
-    }
-  }, [dateFrom, dateTo, debouncedSearch, methodFilter, page, router, statusFilter]);
-
-  useEffect(() => {
-    const seq = ++requestSeqRef.current;
-    Promise.all([
-      getAdminPaymentsSummary(),
-      getAdminPayments({
-        page,
-        limit,
-        search: debouncedSearch || undefined,
-        status: statusFilter,
-        paymentMethod: methodFilter,
-        dateFrom: dateFrom || undefined,
-        dateTo: dateTo || undefined,
-      }),
-    ])
-      .then(([summaryRes, listRes]) => {
-        if (seq !== requestSeqRef.current) return;
-        if (
-          listRes.data.length === 0 &&
-          page > 1 &&
-          listRes.meta.totalPages > 0 &&
-          page > listRes.meta.totalPages
-        ) {
-          setPage(listRes.meta.totalPages);
-          return;
-        }
-        setSummary(summaryRes);
-        setTransactions(listRes.data);
-        setMeta(listRes.meta);
-        setError(null);
-      })
-      .catch((err) => {
-        if (seq !== requestSeqRef.current) return;
-        if (err instanceof ApiError && err.status === 401) {
-          router.replace("/login?redirect=%2Fadmin%2Fpayments");
-          return;
-        }
-        if (err instanceof ApiError && err.status === 403) {
-          router.replace("/admin/unauthorized");
-          return;
-        }
-        setError(
-          err instanceof ApiError ? err.message : "Unable to load payments.",
-        );
-      })
-      .finally(() => {
-        if (seq === requestSeqRef.current) setLoading(false);
-      });
-  }, [dateFrom, dateTo, debouncedSearch, methodFilter, page, router, statusFilter]);
-
-  const openDetailModal = async (transactionId: string) => {
-    setDetailOpen(true);
-    setDetailLoading(true);
-    setDetailError(null);
-    setSelectedDetail(null);
-    try {
-      const detail = await getAdminPaymentById(transactionId);
-      setSelectedDetail(detail);
-    } catch (err) {
-      setDetailError(
-        err instanceof ApiError
-          ? err.message
-          : "Unable to load payment details.",
-      );
-    } finally {
-      setDetailLoading(false);
-    }
-  };
-
-  const hasActiveFilters = Boolean(
-    debouncedSearch ||
-      statusFilter !== "all" ||
-      methodFilter !== "all" ||
-      dateFrom ||
-      dateTo,
-  );
+  const {
+    searchInput,
+    setSearchInput,
+    statusFilter,
+    setStatusFilter,
+    methodFilter,
+    setMethodFilter,
+    dateFrom,
+    setDateFrom,
+    dateTo,
+    setDateTo,
+    setPage,
+    summary,
+    transactions,
+    meta,
+    loading,
+    setLoading,
+    error,
+    setError,
+    detailOpen,
+    setDetailOpen,
+    detailLoading,
+    detailError,
+    selectedDetail,
+    fetchPayments,
+    openDetailModal,
+    clearFilters,
+    hasActiveFilters,
+  } = useAdminPayments();
 
   return (
     <div className="space-y-6">
@@ -428,16 +246,7 @@ export function AdminPaymentsClient() {
           {hasActiveFilters && (
             <button
               type="button"
-              onClick={() => {
-                setSearchInput("");
-                setDebouncedSearch("");
-                setStatusFilter("all");
-                setMethodFilter("all");
-                setDateFrom("");
-                setDateTo("");
-                setPage(1);
-                setLoading(true);
-              }}
+              onClick={clearFilters}
               aria-label="Clear filters"
               className="inline-flex items-center justify-center border border-white/15 px-3 h-11 text-[10px] tracking-[0.18em] uppercase text-[#A1A1AA] hover:text-[#F5F5F3] cursor-pointer"
             >
