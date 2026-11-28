@@ -7,34 +7,29 @@ import { useGSAP } from "@gsap/react";
 import { ArrowUpRight } from "lucide-react";
 import { HOMEPAGE_EDITORIAL } from "@/config/home-page";
 
-const TILE_LAYOUTS = [
-  {
-    position: "left-[4%] md:left-[6%] top-[12%] w-36 sm:w-44 md:w-56",
-    depth: -36,
-    zIndex: "z-[2]",
-  },
-  {
-    position:
-      "left-[25%] md:left-[28%] top-[7%] w-40 sm:w-48 md:w-64 hidden sm:block",
-    depth: -18,
-    zIndex: "z-[1]",
-  },
-  {
-    position: "right-[5%] md:right-[7%] top-[11%] w-40 sm:w-52 md:w-64",
-    depth: -44,
-    zIndex: "z-[2]",
-  },
-  {
-    position: "left-[7%] md:left-[12%] bottom-[10%] w-40 sm:w-52 md:w-60",
-    depth: 28,
-    zIndex: "z-[3]",
-  },
-  {
-    position: "right-[6%] md:right-[11%] bottom-[9%] w-36 sm:w-48 md:w-60",
-    depth: 38,
-    zIndex: "z-[3]",
-  },
-] as const;
+interface OrbitCoords {
+  left: string;
+  top: string;
+  depth: number;
+}
+
+function getOrbitCoords(index: number, total: number): OrbitCoords {
+  // Start at 12 o'clock (-90deg) and distribute evenly clockwise around an ellipse
+  const angleDeg = -90 + (360 / total) * index;
+  const rad = (angleDeg * Math.PI) / 180;
+  const rx = 38.5;
+  const ry = 37.5;
+
+  const x = 50 + rx * Math.cos(rad);
+  const y = 50 + ry * Math.sin(rad);
+  const depth = Math.round(Math.sin(rad) * 24);
+
+  return {
+    left: `${x.toFixed(2)}%`,
+    top: `${y.toFixed(2)}%`,
+    depth,
+  };
+}
 
 export function ManifestoCollage() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -44,16 +39,16 @@ export function ManifestoCollage() {
       const mm = gsap.matchMedia();
 
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        // 1. Staggered entrance for the surrounding editorial tiles
+        // 1. Circular staggered entrance for the orbital vehicle tiles
         gsap.fromTo(
-          ".cascade-tile",
-          { y: 64, opacity: 0, scale: 0.92 },
+          ".orbit-tile",
+          { y: 28, opacity: 0, scale: 0.82 },
           {
             y: 0,
             opacity: 1,
             scale: 1,
-            stagger: 0.08,
-            duration: 0.9,
+            stagger: 0.06,
+            duration: 0.85,
             ease: "power3.out",
             scrollTrigger: {
               trigger: sectionRef.current,
@@ -98,8 +93,16 @@ export function ManifestoCollage() {
             0.28,
           );
 
-        // 3. Multi-plane scroll parallax on inner image frames
-        const tiles = gsap.utils.toArray<HTMLElement>(".cascade-tile");
+        // 3. Slow architectural rotation on the outer telemetry ring
+        gsap.to(".orbit-ring-slow", {
+          rotation: 360,
+          duration: 110,
+          repeat: -1,
+          ease: "none",
+        });
+
+        // 4. Multi-plane scroll parallax on orbital tiles
+        const tiles = gsap.utils.toArray<HTMLElement>(".orbit-tile");
         tiles.forEach((tile) => {
           const depth = Number(tile.dataset.depth ?? 0);
           if (!depth) return;
@@ -124,70 +127,84 @@ export function ManifestoCollage() {
   );
 
   const { manifesto } = HOMEPAGE_EDITORIAL;
+  const totalTiles = manifesto.tiles.length;
 
   return (
     <section
       ref={sectionRef}
-      className="relative min-h-[92vh] w-full bg-[#080808] bg-noise flex items-center justify-center px-6 py-32 overflow-hidden border-t border-white/10"
+      className="relative min-h-[96vh] w-full bg-[#080808] bg-noise flex flex-col items-center justify-center px-6 py-24 md:py-32 overflow-hidden border-t border-white/10"
     >
       {/* Subtle radial stage glow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_45%_at_50%_50%,rgba(200,30,30,0.08),transparent_70%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(52%_46%_at_50%_50%,rgba(200,30,30,0.09),transparent_72%)]"
       />
 
-      {/* Cascading Depth Tiles Framing the Headline */}
-      <div className="absolute inset-0 max-w-7xl mx-auto pointer-events-none md:pointer-events-auto">
+      {/* Desktop Orbital Stage (Circular / Elliptical Halo Around the Manifesto) */}
+      <div className="hidden md:block absolute inset-0 max-w-7xl mx-auto pointer-events-none">
+        {/* Precision orbital guide rings */}
+        <div
+          aria-hidden="true"
+          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[77%] h-[75%] rounded-full border border-white/[0.05]"
+        />
+        <div
+          aria-hidden="true"
+          className="orbit-ring-slow absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[82%] h-[80%] rounded-full border border-dashed border-white/[0.04]"
+        />
+
         {manifesto.tiles.map((tile, idx) => {
-          const layout = TILE_LAYOUTS[idx] ?? TILE_LAYOUTS[0];
+          const coords = getOrbitCoords(idx, totalTiles);
           const indexLabel = String(idx + 1).padStart(2, "0");
 
           return (
-            <Link
+            <div
               key={tile.label}
-              href={`/shop?category=${tile.slug}`}
-              data-depth={layout.depth}
-              className={`cascade-tile group absolute aspect-[4/3] overflow-hidden border border-white/12 bg-[#0D0D0F] shadow-[0_24px_60px_rgba(0,0,0,0.85)] transition-colors duration-500 hover:border-[#C81E1E]/60 ${layout.position} ${layout.zIndex}`}
+              style={{ left: coords.left, top: coords.top }}
+              className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 w-36 lg:w-44 xl:w-48 aspect-[4/3] z-[2] hover:z-30"
             >
-              <img
-                src={tile.image}
-                alt={tile.label}
-                className="w-full h-full object-cover brightness-[0.68] saturate-[0.9] group-hover:scale-105 group-hover:brightness-95 group-hover:saturate-100 transition-all duration-700 ease-out"
-              />
               <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent"
-              />
-              <div className="absolute inset-x-0 bottom-0 p-2.5 flex items-center justify-between gap-2">
-                <span className="text-[9px] tracking-[0.22em] uppercase text-zinc-200 group-hover:text-white transition-colors">
-                  <span className="text-[#C81E1E] mr-1.5 tabular-nums">
-                    {indexLabel}
-                  </span>
-                  {tile.label}
-                </span>
-                <ArrowUpRight className="w-3 h-3 text-zinc-400 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-hover:text-white transition-all duration-300 shrink-0" />
+                data-depth={coords.depth}
+                className="orbit-tile w-full h-full"
+              >
+                <Link
+                  href={`/shop?category=${tile.slug}`}
+                  className="group relative block w-full h-full overflow-hidden border border-white/12 bg-[#0D0D0F] shadow-[0_24px_60px_rgba(0,0,0,0.85)] transition-all duration-500 hover:scale-[1.06] hover:border-[#C81E1E]/70 hover:shadow-[0_24px_70px_rgba(200,30,30,0.22)]"
+                >
+                  <img
+                    src={tile.image}
+                    alt={tile.label}
+                    className="w-full h-full object-cover brightness-[0.7] saturate-[0.9] group-hover:scale-105 group-hover:brightness-100 group-hover:saturate-100 transition-all duration-700 ease-out"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 p-2.5 flex items-center justify-between gap-2">
+                    <span className="text-[9px] tracking-[0.2em] uppercase text-zinc-200 group-hover:text-white transition-colors truncate">
+                      <span className="text-[#C81E1E] mr-1.5 tabular-nums">
+                        {indexLabel}
+                      </span>
+                      {tile.label}
+                    </span>
+                    <ArrowUpRight className="w-3 h-3 text-zinc-400 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-hover:text-white transition-all duration-300 shrink-0" />
+                  </div>
+                </Link>
               </div>
-            </Link>
+            </div>
           );
         })}
       </div>
 
-      {/* Soft center vignette for crisp headline contrast */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none relative z-[4] flex items-center justify-center"
-      />
-
       {/* Centered Editorial Manifesto */}
-      <div className="relative z-10 text-center max-w-4xl mx-auto px-4 py-8 pointer-events-none">
+      <div className="relative z-10 text-center max-w-xl lg:max-w-2xl mx-auto px-4 py-6 pointer-events-none">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-[#080808]/65 blur-2xl"
+          className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-[#080808]/75 blur-2xl"
         />
-        <p className="manifesto-overline text-[10px] tracking-[0.3em] uppercase text-[#C81E1E] mb-5">
+        <p className="manifesto-overline text-[10px] tracking-[0.3em] uppercase text-[#C81E1E] mb-4">
           The Atelier Ethos
         </p>
-        <h2 className="font-serif text-4xl sm:text-6xl md:text-7xl font-light leading-[1.06] tracking-tight text-[#F5F5F3] drop-shadow-[0_12px_32px_rgba(0,0,0,0.95)]">
+        <h2 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-light leading-[1.08] tracking-tight text-[#F5F5F3] drop-shadow-[0_12px_32px_rgba(0,0,0,0.95)]">
           <span className="block overflow-hidden py-[0.06em] -my-[0.06em]">
             <span className="manifesto-line block">{manifesto.line1}</span>
           </span>
@@ -197,8 +214,42 @@ export function ManifestoCollage() {
         </h2>
         <div
           aria-hidden="true"
-          className="manifesto-rule mx-auto mt-7 h-px w-24 bg-gradient-to-r from-transparent via-[#C81E1E] to-transparent origin-center"
+          className="manifesto-rule mx-auto mt-6 h-px w-24 bg-gradient-to-r from-transparent via-[#C81E1E] to-transparent origin-center"
         />
+      </div>
+
+      {/* Mobile & Tablet Grid Fallback */}
+      <div className="md:hidden relative z-10 mt-10 w-full max-w-md grid grid-cols-2 gap-3">
+        {manifesto.tiles.map((tile, idx) => {
+          const indexLabel = String(idx + 1).padStart(2, "0");
+
+          return (
+            <Link
+              key={tile.label}
+              href={`/shop?category=${tile.slug}`}
+              className="group relative aspect-[4/3] overflow-hidden border border-white/12 bg-[#0D0D0F] shadow-[0_16px_40px_rgba(0,0,0,0.8)]"
+            >
+              <img
+                src={tile.image}
+                alt={tile.label}
+                className="w-full h-full object-cover brightness-[0.75]"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent"
+              />
+              <div className="absolute inset-x-0 bottom-0 p-2 flex items-center justify-between gap-1.5">
+                <span className="text-[8px] tracking-[0.18em] uppercase text-zinc-200 truncate">
+                  <span className="text-[#C81E1E] mr-1 tabular-nums">
+                    {indexLabel}
+                  </span>
+                  {tile.label}
+                </span>
+                <ArrowUpRight className="w-2.5 h-2.5 text-zinc-400 shrink-0" />
+              </div>
+            </Link>
+          );
+        })}
       </div>
     </section>
   );

@@ -42,6 +42,24 @@ export const HOMEPAGE_EDITORIAL = {
         image:
           "https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=800&q=80",
       },
+      {
+        label: "Aero & Downforce",
+        slug: "bodystyling",
+        image:
+          "https://images.unsplash.com/photo-1603584173870-7f23fdae1b7a?auto=format&fit=crop&w=800&q=80",
+      },
+      {
+        label: "Track Suspension",
+        slug: "suspension",
+        image:
+          "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=800&q=80",
+      },
+      {
+        label: "Carbon Ceramic",
+        slug: "brakes",
+        image:
+          "https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?auto=format&fit=crop&w=800&q=80",
+      },
     ],
   },
   approach: {
