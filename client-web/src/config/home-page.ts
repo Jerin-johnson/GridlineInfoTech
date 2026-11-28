@@ -60,6 +60,54 @@ export const HOMEPAGE_EDITORIAL = {
         image:
           "https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?auto=format&fit=crop&w=800&q=80",
       },
+      {
+        label: "GT3 Telemetry",
+        slug: "interior",
+        image:
+          "https://images.unsplash.com/photo-1617814076367-b759c7d7e738?auto=format&fit=crop&w=800&q=80",
+      },
+      {
+        label: "Bespoke Diffusers",
+        slug: "bodystyling",
+        image:
+          "https://images.unsplash.com/photo-1503736334956-4c8f8e929460?auto=format&fit=crop&w=800&q=80",
+      },
+      {
+        label: "Forged Magnesium",
+        slug: "wheels",
+        image:
+          "https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?auto=format&fit=crop&w=800&q=80",
+      },
+      {
+        label: "Twin-Turbo Intake",
+        slug: "exhaust",
+        image:
+          "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=800&q=80",
+      },
+      {
+        label: "Active Rear Wing",
+        slug: "bodystyling",
+        image:
+          "https://images.unsplash.com/photo-1542362567-b07e54358753?auto=format&fit=crop&w=800&q=80",
+      },
+      {
+        label: "Coilover Dynamics",
+        slug: "suspension",
+        image:
+          "https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=800&q=80",
+      },
+      {
+        label: "Dry-Carbon Hood",
+        slug: "bodystyling",
+        image:
+          "https://images.unsplash.com/photo-1525609004556-c46c7d6cf023?auto=format&fit=crop&w=800&q=80",
+      },
+      {
+        label: "Billet Calipers",
+        slug: "brakes",
+        image:
+          "https://images.unsplash.com/photo-1553440569-bcc63803a83d?auto=format&fit=crop&w=800&q=80",
+      },
     ],
   },
   approach: {
