@@ -102,7 +102,7 @@ export function HeroSection() {
       className="relative h-[140vh] motion-reduce:h-screen w-full bg-[#080808]"
     >
       {/* Sticky Full-Viewport Stage (zero GSAP pin reparenting overhead) */}
-      <div className="sticky top-0 h-screen w-full overflow-hidden flex flex-col items-center justify-between pt-28 md:pt-32 pb-10 md:pb-14 px-6">
+      <div className="sticky top-0 h-svh md:h-screen w-full overflow-hidden flex flex-col items-center justify-between pt-24 sm:pt-28 md:pt-32 pb-8 sm:pb-10 md:pb-14 px-5 sm:px-6">
         {/* Camera Dolly Backdrop Layer */}
         <div
           className="hero-dolly-layer absolute inset-0 z-0 will-change-transform"
@@ -131,7 +131,7 @@ export function HeroSection() {
           <p className="hero-fade text-[10px] tracking-[0.32em] uppercase text-zinc-400 mb-4">
             Precision Automotive Hardware
           </p>
-          <h1 className="font-serif text-5xl sm:text-7xl md:text-[5.5rem] leading-[0.98] font-light tracking-[-0.02em] text-[#F5F5F3]">
+          <h1 className="font-serif text-[2.65rem] sm:text-7xl md:text-[5.5rem] leading-[0.98] font-light tracking-[-0.02em] text-[#F5F5F3]">
             <span className="block overflow-hidden">
               <span className="hero-title-line block">{hero.titleLine1}</span>
             </span>

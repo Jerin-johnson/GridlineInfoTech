@@ -240,37 +240,65 @@ export function ManifestoCollage() {
         };
       });
 
-      // Mobile / Tablet: Text reveals first, then 2-column grid fades up
+      // Mobile / Tablet: Text reveals first, then 2-column / 3-column grid animates smoothly
       mm.add("(max-width: 767px) and (prefers-reduced-motion: no-preference)", () => {
-        gsap.fromTo(
-          ".manifesto-overline, .manifesto-line",
-          { y: 20, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            stagger: 0.1,
-            duration: 0.7,
-            ease: "power3.out",
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: "top 78%",
-              once: true,
-            },
+        const mobileTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: "top 80%",
+            once: true,
           },
-        );
+        });
+
+        mobileTl
+          .fromTo(
+            ".manifesto-overline",
+            { y: 12, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.45,
+              ease: "power2.out",
+              force3D: true,
+            },
+            0,
+          )
+          .fromTo(
+            ".manifesto-line",
+            { yPercent: 100, opacity: 0 },
+            {
+              yPercent: 0,
+              opacity: 1,
+              stagger: 0.1,
+              duration: 0.65,
+              ease: "power3.out",
+              force3D: true,
+              clearProps: "transform",
+            },
+            0.06,
+          )
+          .fromTo(
+            ".manifesto-rule",
+            { scaleX: 0 },
+            { scaleX: 1, duration: 0.55, ease: "power2.inOut" },
+            0.22,
+          );
 
         gsap.fromTo(
           ".mobile-orbit-tile",
-          { y: 24, opacity: 0 },
+          { y: 18, scale: 0.94, opacity: 0 },
           {
             y: 0,
+            scale: 1,
             opacity: 1,
-            stagger: 0.04,
-            duration: 0.6,
+            stagger: 0.045,
+            duration: 0.55,
             ease: "power2.out",
+            force3D: true,
+            clearProps: "transform",
             scrollTrigger: {
               trigger: ".mobile-orbit-grid",
-              start: "top 85%",
+              start: "top 88%",
               once: true,
             },
           },
@@ -306,7 +334,7 @@ export function ManifestoCollage() {
         isHoveringTileRef.current = false;
         setHoveredIdx(null);
       }}
-      className="relative isolate min-h-[90vh] md:h-screen md:min-h-[700px] w-full bg-[#080808] bg-noise flex flex-col items-center justify-center px-6 py-20 md:py-0 overflow-hidden border-t border-white/10"
+      className="relative isolate min-h-fit md:h-screen md:min-h-[700px] w-full bg-[#080808] bg-noise flex flex-col items-center justify-center px-4 sm:px-6 py-16 md:py-0 overflow-hidden border-t border-white/10"
     >
       {/* Subtle radial stage glow */}
       <div
@@ -446,8 +474,8 @@ export function ManifestoCollage() {
         />
       </div>
 
-      {/* Mobile & Tablet Grid Fallback (12 Vehicles in 2-Column Grid) */}
-      <div className="mobile-orbit-grid md:hidden relative z-10 mt-10 w-full max-w-md grid grid-cols-2 gap-3">
+      {/* Mobile & Tablet Grid Fallback (12 Vehicles in Responsive 2/3-Column Grid) */}
+      <div className="mobile-orbit-grid md:hidden relative z-10 mt-8 w-full max-w-lg grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
         {manifesto.tiles.map((tile, idx) => {
           const indexLabel = String(idx + 1).padStart(2, "0");
 
@@ -455,7 +483,7 @@ export function ManifestoCollage() {
             <Link
               key={tile.label}
               href={`/shop?category=${tile.slug}`}
-              className="mobile-orbit-tile group relative aspect-[4/3] overflow-hidden border border-white/12 bg-[#0D0D0F] shadow-lg active:border-[#C81E1E]"
+              className="mobile-orbit-tile group relative aspect-[4/3] overflow-hidden border border-white/12 bg-[#0D0D0F] shadow-lg active:scale-[0.98] active:border-[#C81E1E] transition-transform duration-200"
             >
               <img
                 src={tile.image}
