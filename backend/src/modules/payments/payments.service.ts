@@ -24,6 +24,10 @@ import {
   CryptoPaymentConfig,
   FormattedPayment,
 } from './interfaces/payment.interface';
+import {
+  APP_LOGGER,
+  type IAppLogger,
+} from '../logger/interfaces/logger.interface';
 import { Payment, PaymentDocument } from './schemas/payment.schema';
 import { BlockchainVerifierService } from './services/blockchain-verifier.service';
 
@@ -39,6 +43,9 @@ export class PaymentsService {
     @Optional()
     @InjectConnection()
     private readonly connection?: Connection,
+    @Optional()
+    @Inject(APP_LOGGER)
+    private readonly logger?: IAppLogger,
   ) {}
 
   getPublicConfig(): CryptoPaymentConfig {
@@ -578,6 +585,17 @@ export class PaymentsService {
           session,
         );
       },
+    );
+
+    this.logger?.logEvent(
+      'log',
+      'payment.verified',
+      {
+        orderId: dto.orderId,
+        txHash,
+        confirmations: verification.confirmations,
+      },
+      'PaymentsService',
     );
 
     return this.formatPayment(verifiedPayment);

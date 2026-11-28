@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
+import { RateLimitPolicy } from '../rate-limiting/decorators/rate-limit-policy.decorator';
 import { InitiatePaymentDto } from './dto/initiate-payment.dto';
 import { VerifyPaymentDto } from './dto/verify-payment.dto';
 import { PaymentsService } from './payments.service';
@@ -27,6 +28,7 @@ export class PaymentsController {
     };
   }
 
+  @RateLimitPolicy('payment_initiate')
   @Post('initiate')
   @HttpCode(HttpStatus.OK)
   async initiatePayment(
