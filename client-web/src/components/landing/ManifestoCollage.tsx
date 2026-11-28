@@ -2,13 +2,9 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useGSAP } from "@gsap/react";
 import { ArrowUpRight } from "lucide-react";
+import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { HOMEPAGE_EDITORIAL } from "@/config/home-page";
-
-gsap.registerPlugin(ScrollTrigger);
 
 interface OrbitPosition {
   left: string;
@@ -37,6 +33,7 @@ export function ManifestoCollage() {
   const spotlightRef = useRef<HTMLDivElement>(null);
   const tileWrapRefs = useRef<(HTMLDivElement | null)[]>([]);
   const isHoveringTileRef = useRef(false);
+  const rafSpotlightRef = useRef<number | null>(null);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   useGSAP(
@@ -44,7 +41,7 @@ export function ManifestoCollage() {
       const mm = gsap.matchMedia();
 
       // Desktop: Text reveals first, pinned scroll sweeps 16 cars in circular motion,
-      // and continuous gentle orbit pauses smoothly when pointing at any car.
+      // and continuous gentle orbit runs ONLY while visible & pauses smoothly on hover.
       mm.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
         const tiles = tileWrapRefs.current.filter(
           (el): el is HTMLDivElement => el !== null,
@@ -90,7 +87,9 @@ export function ManifestoCollage() {
         let scrollSpinDeg = 0;
         let idleSpinDeg = 0;
         let speedFactor = 1;
+        let isSectionVisible = false;
 
+        // GPU-only transform positioning (zero layout thrashing)
         const renderOrbit = () => {
           const totalSpin = scrollSpinDeg + idleSpinDeg;
           for (let idx = 0; idx < total; idx++) {
@@ -108,28 +107,44 @@ export function ManifestoCollage() {
             const scale = 0.48 + 0.52 * p;
             const opacity = Math.min(1, p * 1.5);
 
-            el.style.left = `${x.toFixed(2)}%`;
-            el.style.top = `${y.toFixed(2)}%`;
             el.style.opacity = opacity.toFixed(3);
-            el.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(3)})`;
+            el.style.transform = `translate3d(${x.toFixed(2)}cqw, ${y.toFixed(2)}cqh, 0) translate(-50%, -50%) scale(${scale.toFixed(3)})`;
           }
         };
 
-        // Initialize tiles tucked behind center
+        // Anchor left/top at 0 so transform handles 100% of orbital placement
+        tiles.forEach((el) => {
+          el.style.left = "0px";
+          el.style.top = "0px";
+        });
         renderOrbit();
         gsap.set(".orbit-guide-ring", { opacity: 0, scale: 0.72 });
 
-        // 2. Pinned ScrollTrigger timeline: guides expand + 16 cards sweep smoothly along the circle
+        // 2. Pinned ScrollTrigger timeline with explicit refreshPriority so downstream pins stay aligned
         const scrollState = { progress: 0 };
 
         const orbitTl = gsap.timeline({
           scrollTrigger: {
             trigger: sectionRef.current,
             start: "top top",
-            end: "+=150%",
+            end: "+=145%",
             pin: true,
-            scrub: 1.15,
+            scrub: 1.1,
             anticipatePin: 1,
+            invalidateOnRefresh: true,
+            refreshPriority: 3,
+            onEnter: () => {
+              isSectionVisible = true;
+            },
+            onLeave: () => {
+              isSectionVisible = false;
+            },
+            onEnterBack: () => {
+              isSectionVisible = true;
+            },
+            onLeaveBack: () => {
+              isSectionVisible = false;
+            },
           },
         });
 
@@ -176,9 +191,15 @@ export function ManifestoCollage() {
             0.65,
           );
 
-        // 3. Smooth continuous circular motion once visible; gracefully pauses on hover
+        // Ensure downstream ScrollTriggers (PillarsPinned, CategorySplitShowcase) measure after this pin spacer
+        const refreshRaf = requestAnimationFrame(() => {
+          ScrollTrigger.sort();
+          ScrollTrigger.refresh();
+        });
+
+        // 3. Continuous circular motion ONLY while section is in viewport; pauses smoothly on hover
         const onTick = (_time: number, deltaTime: number) => {
-          if (scrollState.progress < 0.25) return;
+          if (!isSectionVisible || scrollState.progress < 0.25) return;
           const targetSpeed = isHoveringTileRef.current ? 0 : 1;
           speedFactor += (targetSpeed - speedFactor) * 0.08;
           if (speedFactor < 0.002) return;
@@ -190,6 +211,7 @@ export function ManifestoCollage() {
 
         gsap.ticker.add(onTick);
         return () => {
+          cancelAnimationFrame(refreshRaf);
           gsap.ticker.remove(onTick);
         };
       });
@@ -236,10 +258,17 @@ export function ManifestoCollage() {
 
   const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
     if (!sectionRef.current || !spotlightRef.current) return;
-    const rect = sectionRef.current.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * 100;
-    const y = ((e.clientY - rect.top) / rect.height) * 100;
-    spotlightRef.current.style.background = `radial-gradient(380px circle at ${x.toFixed(1)}% ${y.toFixed(1)}%, rgba(200, 30, 30, 0.16), transparent 70%)`;
+    const clientX = e.clientX;
+    const clientY = e.clientY;
+    if (rafSpotlightRef.current !== null) return;
+    rafSpotlightRef.current = requestAnimationFrame(() => {
+      rafSpotlightRef.current = null;
+      if (!sectionRef.current || !spotlightRef.current) return;
+      const rect = sectionRef.current.getBoundingClientRect();
+      const x = ((clientX - rect.left) / rect.width) * 100;
+      const y = ((clientY - rect.top) / rect.height) * 100;
+      spotlightRef.current.style.background = `radial-gradient(380px circle at ${x.toFixed(1)}% ${y.toFixed(1)}%, rgba(200, 30, 30, 0.16), transparent 70%)`;
+    });
   };
 
   const { manifesto } = HOMEPAGE_EDITORIAL;
@@ -253,7 +282,7 @@ export function ManifestoCollage() {
         isHoveringTileRef.current = false;
         setHoveredIdx(null);
       }}
-      className="relative min-h-[90vh] md:h-screen md:min-h-[700px] w-full bg-[#080808] bg-noise flex flex-col items-center justify-center px-6 py-20 md:py-0 overflow-hidden border-t border-white/10"
+      className="relative isolate min-h-[90vh] md:h-screen md:min-h-[700px] w-full bg-[#080808] bg-noise flex flex-col items-center justify-center px-6 py-20 md:py-0 overflow-hidden border-t border-white/10"
     >
       {/* Subtle radial stage glow */}
       <div
@@ -269,7 +298,7 @@ export function ManifestoCollage() {
       />
 
       {/* Desktop 16-Car Orbital Stage */}
-      <div className="hidden md:block absolute inset-0 max-w-7xl mx-auto pointer-events-none">
+      <div className="hidden md:block absolute inset-0 max-w-7xl mx-auto pointer-events-none [container-type:size]">
         {/* Precision orbital guide rings centered at (50%, 53%) */}
         <div
           aria-hidden="true"
@@ -324,6 +353,8 @@ export function ManifestoCollage() {
                 <img
                   src={tile.image}
                   alt={tile.label}
+                  loading="eager"
+                  decoding="async"
                   className={`w-full h-full object-cover transition-all duration-500 ease-out ${
                     isHovered
                       ? "scale-105 brightness-110 saturate-110 contrast-105"
@@ -402,6 +433,8 @@ export function ManifestoCollage() {
               <img
                 src={tile.image}
                 alt={tile.label}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover brightness-[0.75] group-hover:brightness-110 transition-all duration-300"
               />
               <div

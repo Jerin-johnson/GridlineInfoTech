@@ -20,7 +20,7 @@ export function Product3DStage({ spotlight }: { spotlight?: ProductSummary }) {
   return (
     <section
       id="studio-3d"
-      className="relative w-full bg-[#080808] border-t border-white/10 py-24 px-6 md:px-16"
+      className="relative isolate w-full bg-[#080808] border-t border-white/10 py-24 px-6 md:px-16"
     >
       <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
         {/* Left: Interactive 3D Viewport */}
