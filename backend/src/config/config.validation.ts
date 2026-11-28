@@ -34,8 +34,12 @@ export const configValidationSchema = Joi.object({
     .optional()
     .allow(''),
   TRUST_PROXY: Joi.string().default('false'),
+  REDIS_URL: Joi.string()
+    .uri({ scheme: ['redis', 'rediss'] })
+    .optional()
+    .allow(''),
   THROTTLE_ENABLED: Joi.boolean().default(true),
-  THROTTLE_STORAGE: Joi.string().valid('memory', 'mongodb').optional(),
+  THROTTLE_STORAGE: Joi.string().valid('memory', 'redis').optional(),
   THROTTLE_GLOBAL_TTL_MS: Joi.number().integer().min(1000).default(60000),
   THROTTLE_GLOBAL_LIMIT: Joi.number().integer().min(1).default(120),
   THROTTLE_AUTH_LOGIN_TTL_MS: Joi.number().integer().min(1000).default(60000),

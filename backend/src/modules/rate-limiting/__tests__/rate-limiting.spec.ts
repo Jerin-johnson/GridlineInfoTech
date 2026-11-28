@@ -24,7 +24,7 @@ import {
   RateLimitPolicy,
 } from '../decorators/rate-limit-policy.decorator';
 import { AppThrottlerGuard } from '../guards/app-throttler.guard';
-import { MongoThrottlerStorage } from '../storage/mongo-throttler.storage';
+import { RedisThrottlerStorage } from '../storage/redis-throttler.storage';
 
 @Controller('test-rate-limit')
 class TestRateLimitController {
@@ -76,10 +76,17 @@ describe('Rate Limiting', () => {
       expect(value.THROTTLE_PAYMENT_INITIATE_LIMIT).toBe(10);
     });
 
-    it('rejects invalid THROTTLE_STORAGE or out-of-range limits', () => {
+    it('accepts valid redis:// / rediss:// URLs and rejects invalid THROTTLE_STORAGE or out-of-range limits', () => {
+      const validRedis = configValidationSchema.validate({
+        ...baseEnv,
+        REDIS_URL: 'rediss://default:secret@redis.example.com:6379',
+        THROTTLE_STORAGE: 'redis',
+      });
+      expect(validRedis.error).toBeUndefined();
+
       const invalidStorage = configValidationSchema.validate({
         ...baseEnv,
-        THROTTLE_STORAGE: 'redis',
+        THROTTLE_STORAGE: 'mongodb',
       });
       expect(invalidStorage.error).toBeDefined();
 
@@ -153,21 +160,14 @@ describe('Rate Limiting', () => {
     });
   });
 
-  describe('MongoThrottlerStorage', () => {
-    it('increments hits atomically and reports blocked state in seconds', async () => {
-      const future = new Date(Date.now() + 30_000);
-      const mockExec = jest.fn().mockResolvedValue({
-        totalHits: 6,
-        expiresAt: future,
-        blockedUntil: future,
-      });
-      const mockModel = {
-        findOneAndUpdate: jest.fn().mockReturnValue({
-          lean: () => ({ exec: mockExec }),
-        }),
+  describe('RedisThrottlerStorage', () => {
+    it('increments hits atomically via Lua eval and reports blocked state in seconds', async () => {
+      const mockRedis = {
+        eval: jest.fn().mockResolvedValue([6, 45_000, 1, 45_000]),
+        quit: jest.fn().mockResolvedValue('OK'),
       };
 
-      const storage = new MongoThrottlerStorage(mockModel as never);
+      const storage = new RedisThrottlerStorage(mockRedis as never);
       const result = await storage.increment(
         'ip:1.2.3.4',
         60_000,
@@ -176,11 +176,25 @@ describe('Rate Limiting', () => {
         'default',
       );
 
-      expect(mockModel.findOneAndUpdate).toHaveBeenCalledTimes(1);
-      expect(result.totalHits).toBe(6);
-      expect(result.isBlocked).toBe(true);
-      expect(result.timeToExpire).toBeGreaterThan(0);
-      expect(result.timeToBlockExpire).toBeGreaterThan(0);
+      expect(mockRedis.eval).toHaveBeenCalledTimes(1);
+      expect(mockRedis.eval).toHaveBeenCalledWith(
+        expect.any(String),
+        2,
+        'throttle:default:ip:1.2.3.4',
+        'throttle:default:ip:1.2.3.4:blocked',
+        '60000',
+        '5',
+        '0',
+      );
+      expect(result).toEqual({
+        totalHits: 6,
+        timeToExpire: 45,
+        isBlocked: true,
+        timeToBlockExpire: 45,
+      });
+
+      await storage.onModuleDestroy();
+      expect(mockRedis.quit).toHaveBeenCalledTimes(1);
     });
   });
 

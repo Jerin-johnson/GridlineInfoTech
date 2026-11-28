@@ -1,19 +1,47 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { MongooseModule } from '@nestjs/mongoose';
 import { ThrottlerModule, ThrottlerStorageService } from '@nestjs/throttler';
+import Redis from 'ioredis';
 import { AppThrottlerGuard } from './guards/app-throttler.guard';
-import { RateLimit, RateLimitSchema } from './schemas/rate-limit.schema';
-import { MongoThrottlerStorage } from './storage/mongo-throttler.storage';
+import {
+  REDIS_RATE_LIMIT_CLIENT,
+  RedisThrottlerStorage,
+} from './storage/redis-throttler.storage';
 
 @Module({
-  imports: [
-    MongooseModule.forFeature([
-      { name: RateLimit.name, schema: RateLimitSchema },
-    ]),
+  providers: [
+    {
+      provide: REDIS_RATE_LIMIT_CLIENT,
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService): Redis | null => {
+        const configuredStorage = configService.get<'memory' | 'redis'>(
+          'THROTTLE_STORAGE',
+        );
+        const redisUrl = configService.get<string>('REDIS_URL')?.trim();
+
+        if (configuredStorage === 'memory') {
+          return null;
+        }
+
+        if (configuredStorage === 'redis' && !redisUrl) {
+          throw new Error(
+            'REDIS_URL must be configured when THROTTLE_STORAGE is set to "redis"',
+          );
+        }
+
+        if (!redisUrl) {
+          return null;
+        }
+
+        return new Redis(redisUrl, {
+          maxRetriesPerRequest: 2,
+          enableReadyCheck: true,
+        });
+      },
+    },
+    RedisThrottlerStorage,
   ],
-  providers: [MongoThrottlerStorage],
-  exports: [MongoThrottlerStorage],
+  exports: [REDIS_RATE_LIMIT_CLIENT, RedisThrottlerStorage],
 })
 class RateLimitingStorageModule {}
 
@@ -22,19 +50,13 @@ class RateLimitingStorageModule {}
     RateLimitingStorageModule,
     ThrottlerModule.forRootAsync({
       imports: [RateLimitingStorageModule],
-      inject: [ConfigService, MongoThrottlerStorage],
+      inject: [ConfigService, REDIS_RATE_LIMIT_CLIENT, RedisThrottlerStorage],
       useFactory: (
         configService: ConfigService,
-        mongoStorage: MongoThrottlerStorage,
+        redisClient: Redis | null,
+        redisStorage: RedisThrottlerStorage,
       ) => {
         const enabled = configService.get<boolean>('THROTTLE_ENABLED') ?? true;
-        const nodeEnv = configService.get<string>('NODE_ENV') ?? 'development';
-        const configuredStorage = configService.get<'memory' | 'mongodb'>(
-          'THROTTLE_STORAGE',
-        );
-        const useMongo =
-          configuredStorage === 'mongodb' ||
-          (!configuredStorage && nodeEnv === 'production');
 
         return {
           throttlers: [
@@ -46,7 +68,7 @@ class RateLimitingStorageModule {}
             },
           ],
           skipIf: () => !enabled,
-          storage: useMongo ? mongoStorage : new ThrottlerStorageService(),
+          storage: redisClient ? redisStorage : new ThrottlerStorageService(),
         };
       },
     }),
