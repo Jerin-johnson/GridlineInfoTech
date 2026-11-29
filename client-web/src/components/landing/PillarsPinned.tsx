@@ -209,7 +209,7 @@ export function PillarsPinned() {
         <div className="absolute inset-0 bg-[radial-gradient(60%_55%_at_22%_50%,rgba(200,30,30,0.14),transparent_65%)]" />
       </div>
 
-      <div className="mx-auto grid h-full max-w-7xl grid-cols-1 items-center gap-10 px-6 py-20 md:grid-cols-12 md:gap-12 md:px-12 md:py-0">
+      <div className="mx-auto grid h-full max-w-7xl grid-cols-1 items-center gap-10 px-6 py-20 md:grid-cols-12 md:gap-12 md:px-12 md:pt-20 md:pb-12">
         {/* IMAGE: tall panel, all images stacked and wiped */}
         <div className="md:col-span-6">
           <div className="relative mx-auto aspect-[4/5] w-full max-w-[520px] overflow-hidden bg-zinc-900 ring-1 ring-white/15 md:mx-0 md:aspect-auto md:h-[min(72svh,640px)] md:max-w-none">

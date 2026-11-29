@@ -278,7 +278,7 @@ export function CategorySplitShowcase({
 
       <div className="grid grid-cols-1 lg:grid-cols-2 h-full">
         {/* LEFT: editorial stage */}
-        <div className="relative order-2 lg:order-1 flex flex-col justify-center px-6 sm:px-10 md:px-16 lg:px-20 py-16 lg:py-0 bg-[#080808] bg-noise overflow-hidden">
+        <div className="relative order-2 lg:order-1 flex flex-col justify-center px-6 sm:px-10 md:px-16 lg:px-20 py-16 lg:pt-24 lg:pb-10 bg-[#080808] bg-noise overflow-hidden">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_55%_at_18%_45%,rgba(200,30,30,0.11),transparent_68%)]"
