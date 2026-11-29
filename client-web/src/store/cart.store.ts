@@ -701,16 +701,23 @@ export const useCartStore = create<CartState>()(
       name: "apex-atelier-guest-cart",
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({ guestItems: state.guestItems }),
-      onRehydrateStorage: () => (state) => {
-        if (!state) return;
-        state.setHasHydrated(true);
-        if (state.mode === "guest" && state.guestItems.length > 0) {
-          const initial = buildUnvalidatedGuestItems(state.guestItems);
-          useCartStore.setState({
-            items: initial,
-            ...computeTotalsFromItems(initial),
-          });
-        }
+      onRehydrateStorage: () => (state, error) => {
+        queueMicrotask(() => {
+          if (error || !state) {
+            useCartStore.setState({ hasHydrated: true });
+            return;
+          }
+          if (state.mode === "guest" && state.guestItems.length > 0) {
+            const initial = buildUnvalidatedGuestItems(state.guestItems);
+            useCartStore.setState({
+              hasHydrated: true,
+              items: initial,
+              ...computeTotalsFromItems(initial),
+            });
+          } else {
+            useCartStore.setState({ hasHydrated: true });
+          }
+        });
       },
     },
   ),
