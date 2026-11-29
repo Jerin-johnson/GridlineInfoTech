@@ -7,6 +7,7 @@ import {
   AlertCircle,
   ArrowLeft,
   Check,
+  KeyRound,
   Loader2,
   Lock,
   LogOut,
@@ -25,6 +26,8 @@ import { useCartStore } from "@/store/cart.store";
 import type { SafeUserProfile } from "@/types/auth.types";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const DEMO_ADMIN_EMAIL = "admin@gridline.com";
+const DEMO_ADMIN_PASSWORD = "Admin@123456";
 
 function resolveAdminRedirect(rawRedirect: string | null): string {
   const safe = getSafeRedirectPath(rawRedirect);
@@ -49,6 +52,7 @@ export function AdminLoginForm() {
     password?: string;
   }>({});
   const [serverError, setServerError] = useState<string | null>(null);
+  const [demoLoaded, setDemoLoaded] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
   const [nonAdminUser, setNonAdminUser] = useState<SafeUserProfile | null>(
     null,
@@ -327,6 +331,27 @@ export function AdminLoginForm() {
                 disabled={isSubmitting || isSuccess}
                 inputRef={passwordInputRef}
               />
+
+              <div className="flex items-center justify-between pt-0.5">
+                <span className="text-[11px] text-[#71717A]">
+                  {demoLoaded ? "Demo admin credentials filled" : "Demo console access"}
+                </span>
+                <button
+                  type="button"
+                  disabled={isSubmitting || isSuccess}
+                  onClick={() => {
+                    setEmail(DEMO_ADMIN_EMAIL);
+                    setPassword(DEMO_ADMIN_PASSWORD);
+                    setFieldErrors({});
+                    setServerError(null);
+                    setDemoLoaded(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 text-xs text-[#A1A1AA] hover:text-[#F5F5F3] transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <KeyRound className="w-3.5 h-3.5 text-[#C81E1E]" aria-hidden="true" />
+                  <span>Load demo credentials</span>
+                </button>
+              </div>
 
               <button
                 type="submit"

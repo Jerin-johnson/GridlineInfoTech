@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertCircle, Check, Loader2 } from "lucide-react";
+import { AlertCircle, Check, KeyRound, Loader2 } from "lucide-react";
 import {
   getCurrentUser,
   getSafeRedirectPath,
@@ -16,6 +16,8 @@ import { GoogleAuthButton } from "./GoogleAuthButton";
 import { useAuthFormAnimations } from "./useAuthAnimations";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const DEMO_CUSTOMER_EMAIL = "customer@gridline.com";
+const DEMO_CUSTOMER_PASSWORD = "Customer@123456";
 
 export function LoginForm() {
   const router = useRouter();
@@ -36,6 +38,7 @@ export function LoginForm() {
     password?: string;
   }>({});
   const [serverError, setServerError] = useState<string | null>(null);
+  const [demoLoaded, setDemoLoaded] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
@@ -180,6 +183,27 @@ export function LoginForm() {
           error={fieldErrors.password}
           disabled={isSubmitting || isSuccess}
         />
+
+        <div className="flex items-center justify-between pt-0.5">
+          <span className="text-[11px] text-zinc-500">
+            {demoLoaded ? "Demo customer credentials filled" : "Testing the storefront?"}
+          </span>
+          <button
+            type="button"
+            disabled={isSubmitting || isSuccess}
+            onClick={() => {
+              setEmail(DEMO_CUSTOMER_EMAIL);
+              setPassword(DEMO_CUSTOMER_PASSWORD);
+              setFieldErrors({});
+              setServerError(null);
+              setDemoLoaded(true);
+            }}
+            className="inline-flex items-center gap-1.5 text-xs text-zinc-300 hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <KeyRound className="w-3.5 h-3.5 text-[#C81E1E]" aria-hidden="true" />
+            <span>Load demo credentials</span>
+          </button>
+        </div>
 
         <div className="pt-2">
           <button

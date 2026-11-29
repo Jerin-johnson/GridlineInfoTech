@@ -54,6 +54,7 @@ export function GoogleAuthButton({
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim();
   const buttonRef = useRef<HTMLDivElement>(null);
   const [scriptLoaded, setScriptLoaded] = useState(false);
+  const [scriptFailed, setScriptFailed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const onSuccessRef = useRef(onSuccess);
@@ -63,6 +64,30 @@ export function GoogleAuthButton({
     onSuccessRef.current = onSuccess;
     onErrorRef.current = onError;
   }, [onSuccess, onError]);
+
+  // Detect if Google GSI script was already loaded before this component mounted
+  // (e.g. client-side navigation between /login and /register).
+  useEffect(() => {
+    if (!clientId || scriptLoaded) return;
+
+    if (window.google?.accounts?.id) {
+      queueMicrotask(() => setScriptLoaded(true));
+      return;
+    }
+
+    const startedAt = Date.now();
+    const timer = window.setInterval(() => {
+      if (window.google?.accounts?.id) {
+        setScriptLoaded(true);
+        window.clearInterval(timer);
+      } else if (Date.now() - startedAt > 8000) {
+        setScriptFailed(true);
+        window.clearInterval(timer);
+      }
+    }, 150);
+
+    return () => window.clearInterval(timer);
+  }, [clientId, scriptLoaded]);
 
   useEffect(() => {
     if (!clientId || !scriptLoaded || !buttonRef.current) {
@@ -100,13 +125,15 @@ export function GoogleAuthButton({
       },
     });
 
-    buttonRef.current.innerHTML = "";
-    googleId.renderButton(buttonRef.current, {
+    const container = buttonRef.current;
+    container.innerHTML = "";
+    const containerWidth = container.parentElement?.clientWidth || container.offsetWidth || 360;
+    googleId.renderButton(container, {
       theme: "filled_black",
       size: "large",
       text: mode === "register" ? "signup_with" : "continue_with",
       shape: "rectangular",
-      width: Math.min(buttonRef.current.offsetWidth || 360, 400),
+      width: Math.min(Math.max(containerWidth - 2, 240), 400),
     });
   }, [clientId, scriptLoaded, mode]);
 
@@ -119,7 +146,11 @@ export function GoogleAuthButton({
       <Script
         src="https://accounts.google.com/gsi/client"
         strategy="afterInteractive"
-        onLoad={() => setScriptLoaded(true)}
+        onLoad={() => {
+          setScriptFailed(false);
+          setScriptLoaded(true);
+        }}
+        onError={() => setScriptFailed(true)}
       />
 
       <div className="relative flex items-center justify-center">
@@ -135,10 +166,12 @@ export function GoogleAuthButton({
           disabled || isSubmitting ? "opacity-50 pointer-events-none" : ""
         }`}
       >
-        <div ref={buttonRef} className="w-full flex justify-center" />
+        <div ref={buttonRef} className="w-full flex items-center justify-center" />
         {!scriptLoaded && (
-          <span className="text-xs text-zinc-400">
-            Loading Google sign-in...
+          <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-xs text-zinc-400">
+            {scriptFailed
+              ? "Google sign-in unavailable in this browser."
+              : "Loading Google sign-in..."}
           </span>
         )}
       </div>
