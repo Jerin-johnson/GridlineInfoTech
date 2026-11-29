@@ -165,6 +165,13 @@ export class MongoOrderRepository implements IOrderRepository {
       setFields.stockReserved = data.stockReserved;
     }
 
+    const historyEntry = {
+      status: data.historyStatus,
+      note: data.historyNote,
+      actor: data.actor ?? 'system',
+      changedAt: data.changedAt,
+    };
+
     return this.orderModel
       .findOneAndUpdate(
         {
@@ -173,17 +180,37 @@ export class MongoOrderRepository implements IOrderRepository {
           paymentStatus: { $in: data.allowedCurrentPaymentStatuses },
           fulfilmentStatus: { $in: data.allowedCurrentFulfilmentStatuses },
         },
-        {
-          $set: setFields,
-          $push: {
-            statusHistory: {
-              status: data.historyStatus,
-              note: data.historyNote,
-              actor: data.actor ?? 'system',
-              changedAt: data.changedAt,
+        [
+          {
+            $set: {
+              ...setFields,
+              statusHistory: {
+                $let: {
+                  vars: {
+                    lastEntry: { $last: { $ifNull: ['$statusHistory', []] } },
+                  },
+                  in: {
+                    $cond: {
+                      if: {
+                        $and: [
+                          { $eq: ['$$lastEntry.status', data.historyStatus] },
+                          { $eq: ['$$lastEntry.note', data.historyNote] },
+                        ],
+                      },
+                      then: { $ifNull: ['$statusHistory', []] },
+                      else: {
+                        $concatArrays: [
+                          { $ifNull: ['$statusHistory', []] },
+                          [historyEntry],
+                        ],
+                      },
+                    },
+                  },
+                },
+              },
             },
           },
-        },
+        ],
         { new: true, session },
       )
       .exec();
